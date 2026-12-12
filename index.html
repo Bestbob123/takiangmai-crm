@@ -93,18 +93,18 @@
       </div>
     </div>
 
-    <!-- กล่องชวนเพื่อนรับแต้มฟรี -->
+    <!-- กล่องชวนเพื่อนสมัครสมาชิกรับแต้มฟรี -->
     <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between gap-2">
         <div>
-          <h2 class="font-bold text-sm text-amber-300">ชวนเพื่อนมาทาน รับฟรี +<span id="ref-bonus-label">10</span> แต้ม</h2>
-          <p class="text-[11px] text-slate-400">รับแต้มทันทีเมื่อเพื่อนสมัครสมาชิกผ่านลิงก์ของคุณ</p>
+          <h2 class="font-bold text-sm text-amber-300">ชวนเพื่อนสมัครสมาชิก รับฟรี +<span id="ref-bonus-label">10</span> แต้ม</h2>
+          <p class="text-[11px] text-slate-400">แชร์อย่างเดียวยังไม่ได้แต้ม • รับแต้มอัตโนมัติเมื่อเพื่อนใหม่สมัครผ่านลิงก์นี้สำเร็จ</p>
         </div>
-        <span id="ref-count-badge" class="px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-300 text-[11px] font-semibold whitespace-nowrap">ชวนแล้ว 0 คน</span>
+        <span id="ref-count-badge" class="px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-300 text-[11px] font-semibold whitespace-nowrap">สมัครแล้ว 0 คน</span>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <button type="button" onclick="shareToLine()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition">
-          แชร์ให้เพื่อนใน LINE
+          แชร์ลิงก์ชวนเพื่อนใน LINE
         </button>
         <button type="button" onclick="copyReferralLink()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition">
           คัดลอกลิงก์ชวนเพื่อน
@@ -288,7 +288,7 @@
       const bonus = DATA.referralBonusPoints || 10;
       const invited = (DATA.referralStats && DATA.referralStats.invitedCount) || 0;
       document.getElementById("ref-bonus-label").textContent = bonus;
-      document.getElementById("ref-count-badge").textContent = `ชวนแล้ว ${invited} คน`;
+      document.getElementById("ref-count-badge").textContent = `สมัครแล้ว ${invited} คน`;
 
       // แท็บโปรโมชั่น
       document.getElementById("tab-promo").innerHTML = buildPromoCardsHtml(DATA.promotions);
@@ -404,7 +404,7 @@
               backgroundColor: "#78350f",
               paddingAll: "16px",
               contents: [
-                { type: "text", text: "คำเชิญจากเพื่อนสมาชิก", color: "#fde68a", size: "xs", weight: "bold" },
+                { type: "text", text: "คำเชิญสมัครสมาชิก", color: "#fde68a", size: "xs", weight: "bold" },
                 { type: "text", text: "ร้านตะเกียงไม้ มหาสารคาม", color: "#ffffff", size: "lg", weight: "bold", margin: "xs" }
               ]
             },
@@ -413,8 +413,8 @@
               layout: "vertical",
               spacing: "sm",
               contents: [
-                { type: "text", text: `คุณ ${memberName} ชวนมาสะสมแต้ม!`, weight: "bold", size: "md", color: "#1e293b", wrap: true },
-                { type: "text", text: "สมัครสมาชิกฟรีวันนี้ รับแต้มต้อนรับทันทีเพื่อนำไปแลกส่วนลดค่าอาหารและเมนูฟรีที่ร้าน", size: "xs", color: "#475569", wrap: true }
+                { type: "text", text: `คุณ ${memberName} ชวนคุณสมัครสมาชิก!`, weight: "bold", size: "md", color: "#1e293b", wrap: true },
+                { type: "text", text: "สมัครสมาชิกฟรีวันนี้ผ่านการ์ดนี้ เพื่อสะสมแต้มแลกส่วนลดค่าอาหารและเมนูฟรีที่ร้าน", size: "xs", color: "#475569", wrap: true }
               ]
             },
             footer: {
@@ -424,7 +424,7 @@
                 type: "button",
                 style: "primary",
                 color: "#b45309",
-                action: { type: "uri", label: "สมัครสมาชิก / รับแต้มฟรี", uri: shareUrl }
+                action: { type: "uri", label: "กดสมัครสมาชิกฟรี", uri: shareUrl }
               }]
             }
           }
@@ -432,7 +432,11 @@
 
         if (res) {
           callGasApi({ action: "logShare", lineUserId: PROFILE.userId, channel: "LINE_SHARE_PICKER" }).catch(() => {});
-          Swal.fire("แชร์เรียบร้อย!", `เมื่อเพื่อนสมัครผ่านการ์ดนี้ คุณจะได้รับ +${DATA.referralBonusPoints || 10} แต้มอัตโนมัติ`, "success");
+          Swal.fire(
+            "ส่งลิงก์ชวนเพื่อนแล้ว!",
+            `แชร์อย่างเดียวยังไม่ได้แต้ม ระบบจะโอน +${DATA.referralBonusPoints || 10} แต้มให้อัตโนมัติทันทีเมื่อเพื่อนสมัครสมาชิกผ่านลิงก์นี้สำเร็จ`,
+            "info"
+          );
         }
       } catch (err) {
         Swal.fire("ไม่สามารถเปิดหน้าแชร์ได้", "ลองใช้ปุ่มคัดลอกลิงก์ชวนเพื่อนแทนได้ครับ", "warning");
@@ -444,7 +448,11 @@
       try {
         await navigator.clipboard.writeText(shareUrl);
         callGasApi({ action: "logShare", lineUserId: PROFILE.userId, channel: "COPY_LINK" }).catch(() => {});
-        Swal.fire("คัดลอกลิงก์แล้ว!", "ส่งลิงก์นี้ให้เพื่อนในแชตหรือกลุ่ม LINE ได้เลยครับ", "success");
+        Swal.fire(
+          "คัดลอกลิงก์แล้ว!",
+          `ส่งให้เพื่อนสมัครสมาชิกได้เลย ระบบจะโอน +${DATA.referralBonusPoints || 10} แต้มให้อัตโนมัติเมื่อเพื่อนสมัครสำเร็จ`,
+          "info"
+        );
       } catch (e) {
         Swal.fire({ title: "คัดลอกลิงก์แนะนำเพื่อน", input: "text", inputValue: shareUrl });
       }
