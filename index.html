@@ -18,7 +18,19 @@
   <!-- หน้าจอโหลด -->
   <div id="loading-screen" class="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-3">
     <div class="w-10 h-10 border-4 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
-    <p class="text-sm text-slate-300">กำลังโหลดข้อมูลบัตรสมาชิก...</p>
+    <p class="text-sm text-slate-300">กำลังโหลดข้อมูลร้านตะเกียงไม้...</p>
+  </div>
+
+  <!-- หน้าดูโปรโมชั่นสำหรับลูกค้าที่ยังไม่สมัครสมาชิก (เมื่อกดจากปุ่ม Promotion) -->
+  <div id="guest-promo-screen" class="hidden max-w-md mx-auto p-4 pt-6 space-y-4">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-bold text-amber-300">โปรโมชั่นร้านตะเกียงไม้</h1>
+        <p class="text-xs text-slate-400">อัปเดตล่าสุดจากหน้าร้าน</p>
+      </div>
+      <button onclick="openRegisterFromGuest()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs whitespace-nowrap">สมัครสมาชิก</button>
+    </div>
+    <div id="guest-promos-list" class="space-y-4"></div>
   </div>
 
   <!-- หน้าสมัครสมาชิกใหม่ -->
@@ -29,7 +41,6 @@
       <p class="text-xs text-slate-400">สะสมแต้มแลกส่วนลดและเมนูฟรี รับทันที <span id="reg-welcome-pts" class="text-amber-300 font-bold">10</span> แต้ม!</p>
     </div>
 
-    <!-- แสดงป้ายเมื่อเข้ามาจากลิงก์แนะนำเพื่อน -->
     <div id="ref-banner" class="hidden bg-amber-500/15 border border-amber-400/40 rounded-2xl p-3 text-center text-xs text-amber-200">
       คุณได้รับคำเชิญจากสมาชิกรหัส <span id="ref-banner-code" class="font-mono font-bold text-amber-300"></span>
     </div>
@@ -55,8 +66,6 @@
 
   <!-- หน้าบัตรสมาชิกหลัก -->
   <div id="member-screen" class="hidden max-w-md mx-auto p-4 space-y-4">
-
-    <!-- บัตรสมาชิกสีทอง -->
     <div class="gold-card rounded-3xl p-5 shadow-2xl border border-amber-300/30 relative overflow-hidden">
       <div class="flex justify-between items-start gap-3">
         <div>
@@ -103,14 +112,15 @@
       </div>
     </div>
 
-    <!-- แถบเมนู 3 แท็บ -->
-    <div class="grid grid-cols-3 bg-slate-900 p-1 rounded-2xl border border-slate-800 text-xs font-medium">
-      <button id="tab-btn-rewards" onclick="switchTab('rewards')" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold">แลกของรางวัล</button>
-      <button id="tab-btn-coupons" onclick="switchTab('coupons')" class="py-2.5 rounded-xl text-slate-400">คูปองของฉัน</button>
-      <button id="tab-btn-history" onclick="switchTab('history')" class="py-2.5 rounded-xl text-slate-400">ประวัติแต้ม</button>
+    <!-- แถบเมนู 4 แท็บ -->
+    <div class="grid grid-cols-4 bg-slate-900 p-1 rounded-2xl border border-slate-800 text-[11px] font-medium">
+      <button id="tab-btn-promo" onclick="switchTab('promo')" class="py-2.5 rounded-xl text-slate-400">โปรโมชั่น</button>
+      <button id="tab-btn-rewards" onclick="switchTab('rewards')" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold">แลกแต้ม</button>
+      <button id="tab-btn-coupons" onclick="switchTab('coupons')" class="py-2.5 rounded-xl text-slate-400">คูปอง</button>
+      <button id="tab-btn-history" onclick="switchTab('history')" class="py-2.5 rounded-xl text-slate-400">ประวัติ</button>
     </div>
 
-    <!-- เนื้อหาแต่ละแท็บ -->
+    <div id="tab-promo" class="hidden space-y-4"></div>
     <div id="tab-rewards" class="space-y-3"></div>
     <div id="tab-coupons" class="hidden space-y-3"></div>
     <div id="tab-history" class="hidden space-y-2.5"></div>
@@ -119,35 +129,41 @@
   <script>
     // ================= ตั้งค่า LIFF และ GAS API =================
     const LIFF_ID = "2013138889-Oq2BqXY4";
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxr6EU5EG0QqUY6yz-Ii28mEerZbtDxGz_-LYs9zY3Q4Va6RVT_kLRnUa1-Ftsd0CPFWA/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxVwH18Fw4gIP6DMeaVMnEsWzDg2-36FeJK8-wxa0ZHCBsl4WII61qVGC76ENDwzPzllg/exec";
 
     let PROFILE = null;
     let DATA = null;
     let REF_CODE = "";
+    let INITIAL_TAB = "rewards";
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
-    // ดึงรหัสผู้แนะนำ (?ref=MEM-XXXX) ทั้งจาก URL ปกติและ liff.state พร้อมเก็บลง sessionStorage
-    function captureRefCode() {
-      let found = "";
+    function captureUrlParams() {
+      let foundRef = "";
+      let foundTab = "";
       try {
         const params = new URLSearchParams(window.location.search);
-        found = params.get("ref") || "";
-        if (!found && params.get("liff.state")) {
+        foundRef = params.get("ref") || "";
+        foundTab = params.get("tab") || "";
+
+        if (params.get("liff.state")) {
           const decodedState = decodeURIComponent(params.get("liff.state"));
           const stateQuery = decodedState.includes("?") ? decodedState.split("?")[1] : decodedState;
-          found = new URLSearchParams(stateQuery).get("ref") || "";
+          const sp = new URLSearchParams(stateQuery);
+          if (!foundRef) foundRef = sp.get("ref") || "";
+          if (!foundTab) foundTab = sp.get("tab") || "";
         }
       } catch (e) {}
 
-      found = String(found || "").trim().toUpperCase();
-      if (/^MEM-\d+$/.test(found)) {
-        sessionStorage.setItem("takiangmai_ref", found);
-      }
+      foundRef = String(foundRef || "").trim().toUpperCase();
+      if (/^MEM-\d+$/.test(foundRef)) sessionStorage.setItem("takiangmai_ref", foundRef);
       REF_CODE = sessionStorage.getItem("takiangmai_ref") || "";
-      return REF_CODE;
+
+      if (["promo", "rewards", "coupons", "history"].includes(foundTab)) {
+        INITIAL_TAB = foundTab;
+      }
     }
 
     async function callGasApi(payload) {
@@ -162,10 +178,10 @@
     }
 
     async function initApp() {
-      captureRefCode();
+      captureUrlParams();
       try {
         await liff.init({ liffId: LIFF_ID });
-        captureRefCode();
+        captureUrlParams();
 
         if (!liff.isLoggedIn()) {
           liff.login();
@@ -178,6 +194,9 @@
         document.getElementById("loading-screen").classList.add("hidden");
         if (DATA.registered) {
           renderMember();
+          switchTab(INITIAL_TAB);
+        } else if (INITIAL_TAB === "promo") {
+          renderGuestPromos();
         } else {
           renderRegister();
         }
@@ -185,6 +204,31 @@
         document.getElementById("loading-screen").classList.add("hidden");
         Swal.fire("ไม่สามารถเชื่อมต่อได้", err.message, "error");
       }
+    }
+
+    function buildPromoCardsHtml(promos) {
+      if (!promos || !promos.length) {
+        return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">ยังไม่มีโปรโมชั่นในขณะนี้ ติดตามโปรใหม่ๆ เร็วๆ นี้นะครับ</div>`;
+      }
+      return promos.map(p => `
+        <div class="bg-slate-900 border border-amber-500/25 rounded-3xl overflow-hidden shadow-lg">
+          ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="${esc(p.title)}" class="w-full object-cover max-h-96 bg-slate-800">` : ""}
+          <div class="p-4 space-y-1.5">
+            <h3 class="font-bold text-base text-amber-300">${esc(p.title)}</h3>
+            ${p.desc ? `<p class="text-xs text-slate-300 whitespace-pre-line leading-relaxed">${esc(p.desc)}</p>` : ""}
+            ${p.endDate ? `<p class="text-[11px] text-amber-200/70 pt-1">ใช้ได้ถึงวันที่: ${esc(p.endDate)}</p>` : ""}
+          </div>
+        </div>`).join("");
+    }
+
+    function renderGuestPromos() {
+      document.getElementById("guest-promo-screen").classList.remove("hidden");
+      document.getElementById("guest-promos-list").innerHTML = buildPromoCardsHtml(DATA.promotions);
+    }
+
+    function openRegisterFromGuest() {
+      document.getElementById("guest-promo-screen").classList.add("hidden");
+      renderRegister();
     }
 
     function renderRegister() {
@@ -246,6 +290,9 @@
       document.getElementById("ref-bonus-label").textContent = bonus;
       document.getElementById("ref-count-badge").textContent = `ชวนแล้ว ${invited} คน`;
 
+      // แท็บโปรโมชั่น
+      document.getElementById("tab-promo").innerHTML = buildPromoCardsHtml(DATA.promotions);
+
       // แท็บของรางวัล
       document.getElementById("tab-rewards").innerHTML = (DATA.rewards || []).length
         ? DATA.rewards.map(r => {
@@ -299,7 +346,7 @@
     }
 
     function switchTab(tab) {
-      ["rewards", "coupons", "history"].forEach(k => {
+      ["promo", "rewards", "coupons", "history"].forEach(k => {
         document.getElementById("tab-" + k).classList.toggle("hidden", k !== tab);
         document.getElementById("tab-btn-" + k).className = (k === tab)
           ? "py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold"
@@ -325,14 +372,12 @@
         Swal.fire({
           icon: "success",
           title: "แลกของรางวัลสำเร็จ!",
-          html: `<b>${esc(DATA.redeemedTitle)}</b><br>รหัสคูปอง: <b style="color:#d97706">${esc(DATA.couponCode)}</b><br><small>แสดงหน้านี้หรือแท็บคูปองของฉันให้พนักงานหน้าร้าน</small>`
+          html: `<b>${esc(DATA.redeemedTitle)}</b><br>รหัสคูปอง: <b style="color:#d97706">${esc(DATA.couponCode)}</b><br><small>แสดงหน้านี้หรือแท็บคูปองให้พนักงานหน้าร้าน</small>`
         });
       } catch (err) {
         Swal.fire("แลกไม่สำเร็จ", err.message, "error");
       }
     }
-
-    // ================= ระบบแชร์ลิงก์แนะนำเพื่อน =================
 
     function getReferralUrl() {
       return `https://liff.line.me/${LIFF_ID}?ref=${encodeURIComponent(DATA.member.id)}`;
@@ -385,7 +430,6 @@
           }
         }]);
 
-        // หาก res มีค่า แปลว่าลูกค้ากดส่งให้เพื่อนจริง (ไม่ได้กดยกเลิก)
         if (res) {
           callGasApi({ action: "logShare", lineUserId: PROFILE.userId, channel: "LINE_SHARE_PICKER" }).catch(() => {});
           Swal.fire("แชร์เรียบร้อย!", `เมื่อเพื่อนสมัครผ่านการ์ดนี้ คุณจะได้รับ +${DATA.referralBonusPoints || 10} แต้มอัตโนมัติ`, "success");
