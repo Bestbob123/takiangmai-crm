@@ -2,119 +2,152 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>สมาชิก ร้านตะเกียงไม้</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>บัตรสมาชิก — ร้านตะเกียงไม้ มหาสารคาม</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <style>body { font-family: 'Prompt', sans-serif; background: #0f172a; }</style>
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #0b1120; color: #f8fafc; }
+    .gold-card { background: linear-gradient(135deg, #92400e 0%, #b45309 45%, #78350f 100%); }
+  </style>
 </head>
-<body class="text-slate-100 min-h-screen pb-10">
+<body class="min-h-screen pb-10">
 
-  <!-- Loading -->
-  <div id="loader" class="fixed inset-0 bg-slate-950/80 z-50 flex flex-col items-center justify-center gap-3">
-    <div class="w-8 h-8 border-4 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
-    <p id="loader-msg" class="text-xs text-amber-200">กำลังเชื่อมต่อ LINE...</p>
+  <!-- หน้าจอโหลด -->
+  <div id="loading-screen" class="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-3">
+    <div class="w-10 h-10 border-4 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
+    <p class="text-sm text-slate-300">กำลังโหลดข้อมูลบัตรสมาชิก...</p>
   </div>
 
   <!-- หน้าสมัครสมาชิกใหม่ -->
-  <div id="register-view" class="hidden max-w-md mx-auto px-4 pt-8">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5">
-      <div class="text-center">
-        <img id="reg-avatar" src="https://lh3.googleusercontent.com/d/1KpzeiXfKQ8NJADfH4RuRy_iEl-t8jG1N" class="w-20 h-20 rounded-full object-cover mx-auto border-2 border-amber-400 shadow-lg">
-        <h1 class="text-xl font-bold text-white mt-3">สมัครสมาชิก ร้านตะเกียงไม้</h1>
-        <p class="text-xs text-amber-300 mt-1">สมัครฟรีวันนี้ รับทันที <span id="reg-welcome-pts">10</span> แต้ม!</p>
-      </div>
-      <form onsubmit="submitRegister(event)" class="space-y-3.5">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">ชื่อ-นามสกุล หรือชื่อเล่น *</label>
-          <input type="text" id="reg-name" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">เบอร์โทรศัพท์ (ใช้สะสมแต้มหน้าร้าน) *</label>
-          <input type="tel" id="reg-phone" required placeholder="08XXXXXXXX" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">วันเกิด (เพื่อรับสิทธิ์โปรเดือนเกิด)</label>
-          <input type="date" id="reg-bday" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm shadow-lg">
-          ยืนยันสมัครสมาชิก
-        </button>
-      </form>
+  <div id="register-screen" class="hidden max-w-md mx-auto p-5 pt-8 space-y-5">
+    <div class="text-center space-y-2">
+      <img id="reg-avatar" src="https://lh3.googleusercontent.com/d/1KpzeiXfKQ8NJADfH4RuRy_iEl-t8jG1N" class="w-20 h-20 rounded-full mx-auto object-cover border-2 border-amber-400 shadow-lg">
+      <h1 class="text-xl font-bold text-amber-300">สมัครสมาชิกร้านตะเกียงไม้</h1>
+      <p class="text-xs text-slate-400">สะสมแต้มแลกส่วนลดและเมนูฟรี รับทันที <span id="reg-welcome-pts" class="text-amber-300 font-bold">10</span> แต้ม!</p>
     </div>
+
+    <!-- แสดงป้ายเมื่อเข้ามาจากลิงก์แนะนำเพื่อน -->
+    <div id="ref-banner" class="hidden bg-amber-500/15 border border-amber-400/40 rounded-2xl p-3 text-center text-xs text-amber-200">
+      คุณได้รับคำเชิญจากสมาชิกรหัส <span id="ref-banner-code" class="font-mono font-bold text-amber-300"></span>
+    </div>
+
+    <form onsubmit="submitRegister(event)" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4 shadow-xl">
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">ชื่อ-นามสกุล หรือ ชื่อเล่น *</label>
+        <input type="text" id="reg-name" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">เบอร์โทรศัพท์ *</label>
+        <input type="tel" id="reg-phone" required placeholder="08xxxxxxxx" maxlength="10" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">วันเกิด (ไม่บังคับ — รับโปรวันเกิด)</label>
+        <input type="date" id="reg-birthday" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+      </div>
+      <button type="submit" id="btn-register" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">
+        ยืนยันสมัครสมาชิกฟรี
+      </button>
+    </form>
   </div>
 
-  <!-- หน้าบัตรสมาชิก (สำหรับสมาชิกแล้ว) -->
-  <div id="member-view" class="hidden max-w-md mx-auto px-4 pt-5 space-y-5">
-    <!-- บัตรสมาชิกดิจิทัล -->
-    <div class="rounded-3xl p-5 bg-gradient-to-br from-amber-600 via-amber-700 to-stone-900 border border-amber-400/30 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <img src="https://lh3.googleusercontent.com/d/1KpzeiXfKQ8NJADfH4RuRy_iEl-t8jG1N" class="w-9 h-9 rounded-lg object-cover border border-white/30">
-          <div>
-            <div class="text-xs text-amber-200 font-medium">TAKIANGMAI MEMBER</div>
-            <div class="text-sm font-bold text-white">ร้านตะเกียงไม้</div>
+  <!-- หน้าบัตรสมาชิกหลัก -->
+  <div id="member-screen" class="hidden max-w-md mx-auto p-4 space-y-4">
+
+    <!-- บัตรสมาชิกสีทอง -->
+    <div class="gold-card rounded-3xl p-5 shadow-2xl border border-amber-300/30 relative overflow-hidden">
+      <div class="flex justify-between items-start gap-3">
+        <div>
+          <span id="mem-tier" class="inline-block px-2.5 py-0.5 rounded-full bg-black/30 text-amber-200 text-[11px] font-semibold mb-2">Member</span>
+          <p class="text-xs text-amber-100/80">แต้มสะสมคงเหลือ</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="mem-points" class="text-4xl font-bold text-white">0</span>
+            <span class="text-sm text-amber-200">แต้ม</span>
           </div>
         </div>
-        <span id="card-tier" class="px-3 py-1 rounded-full bg-black/30 border border-amber-300/40 text-amber-200 text-xs font-bold">Member</span>
-      </div>
-
-      <div class="flex items-end justify-between pt-2">
-        <div>
-          <div class="text-xs text-amber-100/80">แต้มสะสมคงเหลือ</div>
-          <div class="text-4xl font-bold text-white tracking-tight"><span id="card-points">0</span> <span class="text-sm font-normal text-amber-200">แต้ม</span></div>
-        </div>
-        <div class="bg-white p-1.5 rounded-xl shadow">
-          <div id="member-qr"></div>
+        <div class="bg-white p-1.5 rounded-2xl shadow-md">
+          <img id="mem-qr" src="" alt="QR Code" class="w-20 h-20 rounded-lg">
         </div>
       </div>
 
-      <div class="pt-2 border-t border-white/15 flex items-center justify-between text-xs text-amber-100">
+      <div class="mt-5 pt-3 border-t border-amber-200/20 flex justify-between items-end text-xs">
         <div>
-          <div id="card-name" class="font-semibold text-white">-</div>
-          <div id="card-phone" class="text-[11px] opacity-80">-</div>
+          <p id="mem-name" class="font-bold text-sm text-white">-</p>
+          <p id="mem-phone" class="text-amber-100/80 font-mono">-</p>
         </div>
         <div class="text-right">
-          <div id="card-id" class="font-mono font-bold text-amber-200">-</div>
-          <div id="card-spend" class="text-[11px] opacity-80">ยอดสะสม ฿0</div>
+          <p id="mem-id" class="font-mono font-bold text-amber-200">-</p>
+          <p id="mem-spend" class="text-amber-100/80">ยอดสะสม ฿0</p>
         </div>
       </div>
     </div>
 
-    <!-- ปุ่มแชร์ชวนเพื่อน (Flex Share) -->
-    <button onclick="shareInviteFlex()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-semibold transition">
-      ชวนเพื่อนสมัครสมาชิกร้านตะเกียงไม้ (แชร์ LINE)
-    </button>
-
-    <!-- สลับแท็บ แลกของรางวัล / ประวัติแต้ม -->
-    <div class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
-      <button id="tab-btn-rewards" onclick="switchViewTab('rewards')" class="py-2 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950">แลกของรางวัล</button>
-      <button id="tab-btn-history" onclick="switchViewTab('history')" class="py-2 rounded-lg text-xs font-medium text-slate-400">ประวัติแต้ม</button>
+    <!-- กล่องชวนเพื่อนรับแต้มฟรี -->
+    <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-sm text-amber-300">ชวนเพื่อนมาทาน รับฟรี +<span id="ref-bonus-label">10</span> แต้ม</h2>
+          <p class="text-[11px] text-slate-400">รับแต้มทันทีเมื่อเพื่อนสมัครสมาชิกผ่านลิงก์ของคุณ</p>
+        </div>
+        <span id="ref-count-badge" class="px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-300 text-[11px] font-semibold whitespace-nowrap">ชวนแล้ว 0 คน</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="shareToLine()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition">
+          แชร์ให้เพื่อนใน LINE
+        </button>
+        <button type="button" onclick="copyReferralLink()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition">
+          คัดลอกลิงก์ชวนเพื่อน
+        </button>
+      </div>
     </div>
 
-    <!-- รายการของรางวัล -->
-    <div id="panel-rewards" class="space-y-3"></div>
+    <!-- แถบเมนู 3 แท็บ -->
+    <div class="grid grid-cols-3 bg-slate-900 p-1 rounded-2xl border border-slate-800 text-xs font-medium">
+      <button id="tab-btn-rewards" onclick="switchTab('rewards')" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold">แลกของรางวัล</button>
+      <button id="tab-btn-coupons" onclick="switchTab('coupons')" class="py-2.5 rounded-xl text-slate-400">คูปองของฉัน</button>
+      <button id="tab-btn-history" onclick="switchTab('history')" class="py-2.5 rounded-xl text-slate-400">ประวัติแต้ม</button>
+    </div>
 
-    <!-- ประวัติแต้ม -->
-    <div id="panel-history" class="hidden space-y-2.5"></div>
+    <!-- เนื้อหาแต่ละแท็บ -->
+    <div id="tab-rewards" class="space-y-3"></div>
+    <div id="tab-coupons" class="hidden space-y-3"></div>
+    <div id="tab-history" class="hidden space-y-2.5"></div>
   </div>
 
   <script>
-    // ================= แก้ 2 ค่านี้ก่อนใช้งาน =================
+    // ================= ตั้งค่า LIFF และ GAS API =================
     const LIFF_ID = "2013138889-Oq2BqXY4";
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxPFEQPwZNVV68ONWHq__SnsVXcbhote-7_shPbtuNhhXRH7mVy3XZUoVYGaH-q3w5FTw/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxr6EU5EG0QqUY6yz-Ii28mEerZbtDxGz_-LYs9zY3Q4Va6RVT_kLRnUa1-Ftsd0CPFWA/exec";
 
-    let LINE_PROFILE = null;
-    let CRM_STATE = null;
+    let PROFILE = null;
+    let DATA = null;
+    let REF_CODE = "";
 
-    function esc(s) { return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
 
-    function setLoader(show, msg = "กำลังโหลด...") {
-      document.getElementById("loader-msg").textContent = msg;
-      document.getElementById("loader").classList.toggle("hidden", !show);
+    // ดึงรหัสผู้แนะนำ (?ref=MEM-XXXX) ทั้งจาก URL ปกติและ liff.state พร้อมเก็บลง sessionStorage
+    function captureRefCode() {
+      let found = "";
+      try {
+        const params = new URLSearchParams(window.location.search);
+        found = params.get("ref") || "";
+        if (!found && params.get("liff.state")) {
+          const decodedState = decodeURIComponent(params.get("liff.state"));
+          const stateQuery = decodedState.includes("?") ? decodedState.split("?")[1] : decodedState;
+          found = new URLSearchParams(stateQuery).get("ref") || "";
+        }
+      } catch (e) {}
+
+      found = String(found || "").trim().toUpperCase();
+      if (/^MEM-\d+$/.test(found)) {
+        sessionStorage.setItem("takiangmai_ref", found);
+      }
+      REF_CODE = sessionStorage.getItem("takiangmai_ref") || "";
+      return REF_CODE;
     }
 
     async function callGasApi(payload) {
@@ -124,175 +157,256 @@
         body: JSON.stringify(payload)
       });
       const json = await res.json();
-      if (!json.ok) throw new Error(json.error || "เชื่อมต่อระบบไม่สำเร็จ");
+      if (!json.ok) throw new Error(json.error || "เกิดข้อผิดพลาดในการเชื่อมต่อ");
       return json.data;
     }
 
-    async function initLiff() {
+    async function initApp() {
+      captureRefCode();
       try {
         await liff.init({ liffId: LIFF_ID });
+        captureRefCode();
+
         if (!liff.isLoggedIn()) {
           liff.login();
           return;
         }
-        LINE_PROFILE = await liff.getProfile();
-        setLoader(true, "กำลังดึงข้อมูลบัตรสมาชิก...");
-        CRM_STATE = await callGasApi({ action: "getMember", lineUserId: LINE_PROFILE.userId });
-        renderApp();
-        setLoader(false);
+
+        PROFILE = await liff.getProfile();
+        DATA = await callGasApi({ action: "getMember", lineUserId: PROFILE.userId });
+
+        document.getElementById("loading-screen").classList.add("hidden");
+        if (DATA.registered) {
+          renderMember();
+        } else {
+          renderRegister();
+        }
       } catch (err) {
-        setLoader(false);
-        Swal.fire("ไม่สามารถเปิดระบบได้", err.message, "error");
+        document.getElementById("loading-screen").classList.add("hidden");
+        Swal.fire("ไม่สามารถเชื่อมต่อได้", err.message, "error");
       }
     }
 
-    function renderApp() {
-      if (!CRM_STATE.registered) {
-        document.getElementById("member-view").classList.add("hidden");
-        document.getElementById("register-view").classList.remove("hidden");
-        if (LINE_PROFILE.pictureUrl) document.getElementById("reg-avatar").src = LINE_PROFILE.pictureUrl;
-        document.getElementById("reg-name").value = LINE_PROFILE.displayName || "";
-        document.getElementById("reg-welcome-pts").textContent = CRM_STATE.welcomePoints ?? 10;
-        return;
+    function renderRegister() {
+      document.getElementById("register-screen").classList.remove("hidden");
+      if (PROFILE.pictureUrl) document.getElementById("reg-avatar").src = PROFILE.pictureUrl;
+      document.getElementById("reg-name").value = PROFILE.displayName || "";
+      document.getElementById("reg-welcome-pts").textContent = DATA.welcomePoints || 10;
+
+      if (REF_CODE) {
+        document.getElementById("ref-banner-code").textContent = REF_CODE;
+        document.getElementById("ref-banner").classList.remove("hidden");
       }
-
-      document.getElementById("register-view").classList.add("hidden");
-      document.getElementById("member-view").classList.remove("hidden");
-
-      const m = CRM_STATE.member;
-      document.getElementById("card-tier").textContent = m.tier;
-      document.getElementById("card-points").textContent = Number(m.points).toLocaleString("th-TH");
-      document.getElementById("card-name").textContent = m.name;
-      document.getElementById("card-phone").textContent = m.phone;
-      document.getElementById("card-id").textContent = m.id;
-      document.getElementById("card-spend").textContent = "ยอดสะสม ฿" + Number(m.totalSpend).toLocaleString("th-TH");
-
-      const qrBox = document.getElementById("member-qr");
-      qrBox.innerHTML = "";
-      new QRCode(qrBox, { text: m.id, width: 64, height: 64 });
-
-      // ของรางวัล
-      document.getElementById("panel-rewards").innerHTML = (CRM_STATE.rewards || []).map(r => {
-        const canRedeem = m.points >= r.points;
-        return `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-semibold text-sm text-white">${esc(r.title)}</div>
-              <div class="text-xs text-slate-400 mt-0.5">${esc(r.desc)}</div>
-              <div class="text-xs font-bold text-amber-400 mt-1">ใช้ ${r.points} แต้ม</div>
-            </div>
-            <button onclick="redeem('${esc(r.id)}', '${esc(r.title)}', ${r.points})" ${canRedeem ? "" : "disabled"}
-              class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition ${canRedeem ? "bg-amber-500 hover:bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-500 cursor-not-allowed"}">
-              ${canRedeem ? "แลกสิทธิ์" : "แต้มไม่พอ"}
-            </button>
-          </div>`;
-      }).join("") || `<p class="text-center text-xs text-slate-500 py-6">ยังไม่มีของรางวัล</p>`;
-
-      // ประวัติแต้ม
-      document.getElementById("panel-history").innerHTML = (CRM_STATE.history || []).map(h => `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-xs font-medium text-white truncate">${esc(h.detail)}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${esc(h.date)}</div>
-          </div>
-          <div class="shrink-0 font-bold text-sm ${h.points >= 0 ? "text-emerald-400" : "text-amber-400"}">
-            ${h.points >= 0 ? "+" : ""}${h.points} แต้ม
-          </div>
-        </div>
-      `).join("") || `<p class="text-center text-xs text-slate-500 py-6">ยังไม่มีประวัติการสะสมแต้ม</p>`;
     }
 
     async function submitRegister(e) {
       e.preventDefault();
-      setLoader(true, "กำลังสมัครสมาชิก...");
+      const btn = document.getElementById("btn-register");
+      btn.disabled = true;
+      btn.textContent = "กำลังบันทึกข้อมูล...";
+
       try {
-        CRM_STATE = await callGasApi({
+        DATA = await callGasApi({
           action: "registerMember",
-          lineUserId: LINE_PROFILE.userId,
-          pictureUrl: LINE_PROFILE.pictureUrl || "",
-          name: document.getElementById("reg-name").value,
-          phone: document.getElementById("reg-phone").value,
-          birthday: document.getElementById("reg-bday").value
+          lineUserId: PROFILE.userId,
+          name: document.getElementById("reg-name").value.trim(),
+          phone: document.getElementById("reg-phone").value.trim(),
+          birthday: document.getElementById("reg-birthday").value,
+          pictureUrl: PROFILE.pictureUrl || "",
+          referrerId: REF_CODE
         });
-        renderApp();
-        setLoader(false);
-        Swal.fire("ยินดีต้อนรับ!", "สมัครสมาชิกสำเร็จเรียบร้อยแล้ว", "success");
+
+        sessionStorage.removeItem("takiangmai_ref");
+        REF_CODE = "";
+
+        document.getElementById("register-screen").classList.add("hidden");
+        renderMember();
+        Swal.fire("สมัครสมาชิกสำเร็จ!", `ยินดีต้อนรับสู่${DATA.shopName}`, "success");
       } catch (err) {
-        setLoader(false);
         Swal.fire("สมัครไม่สำเร็จ", err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ยืนยันสมัครสมาชิกฟรี";
       }
     }
 
-    async function redeem(rewardId, title, pts) {
-      const ok = await Swal.fire({
-        title: `แลก "${title}"?`,
-        text: `ระบบจะหัก ${pts} แต้ม และออกรหัสคูปองเพื่อแสดงให้พนักงานหน้าร้าน`,
+    function renderMember() {
+      const m = DATA.member;
+      document.getElementById("member-screen").classList.remove("hidden");
+      document.getElementById("mem-tier").textContent = m.tier;
+      document.getElementById("mem-points").textContent = m.points;
+      document.getElementById("mem-name").textContent = m.name;
+      document.getElementById("mem-phone").textContent = m.phone;
+      document.getElementById("mem-id").textContent = m.id;
+      document.getElementById("mem-spend").textContent = `ยอดสะสม ฿${Number(m.totalSpend).toLocaleString("th-TH")}`;
+      document.getElementById("mem-qr").src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(m.id)}`;
+
+      const bonus = DATA.referralBonusPoints || 10;
+      const invited = (DATA.referralStats && DATA.referralStats.invitedCount) || 0;
+      document.getElementById("ref-bonus-label").textContent = bonus;
+      document.getElementById("ref-count-badge").textContent = `ชวนแล้ว ${invited} คน`;
+
+      // แท็บของรางวัล
+      document.getElementById("tab-rewards").innerHTML = (DATA.rewards || []).length
+        ? DATA.rewards.map(r => {
+            const canRedeem = m.points >= r.points;
+            return `
+              <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div>
+                  <h3 class="font-semibold text-sm text-white">${esc(r.title)}</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">${esc(r.desc)}</p>
+                  <p class="text-xs font-bold text-amber-400 mt-1.5">ใช้ ${r.points} แต้ม</p>
+                </div>
+                <button ${canRedeem ? "" : "disabled"} onclick="redeemReward('${esc(r.id)}', '${esc(r.title)}', ${r.points})"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${canRedeem ? "bg-amber-500 hover:bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-500"}">
+                  ${canRedeem ? "แลกสิทธิ์" : "แต้มไม่พอ"}
+                </button>
+              </div>`;
+          }).join("")
+        : `<p class="text-center text-xs text-slate-500 py-8">ยังไม่มีของรางวัล</p>`;
+
+      // แท็บคูปองของฉัน
+      document.getElementById("tab-coupons").innerHTML = (DATA.coupons || []).length
+        ? DATA.coupons.map(c => {
+            const unused = c.status === "UNUSED";
+            return `
+              <div class="bg-slate-900 border ${unused ? "border-emerald-500/40" : "border-slate-800 opacity-65"} rounded-2xl p-4 space-y-1.5">
+                <div class="flex justify-between items-center gap-2">
+                  <span class="font-mono font-bold text-sm ${unused ? "text-amber-300" : "text-slate-400 line-through"}">${esc(c.code)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${unused ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-700 text-slate-300"}">
+                    ${unused ? "ยังไม่ใช้ — โชว์พนักงาน" : "ใช้สิทธิ์แล้ว"}
+                  </span>
+                </div>
+                <div class="font-semibold text-sm text-white">${esc(c.rewardTitle)}</div>
+                <div class="text-[11px] text-slate-400">แลกเมื่อ: ${esc(c.redeemedAt)}${c.usedAt ? " • ใช้เมื่อ: " + esc(c.usedAt) : ""}</div>
+              </div>`;
+          }).join("")
+        : `<p class="text-center text-xs text-slate-500 py-8">ยังไม่มีคูปองที่แลกไว้</p>`;
+
+      // แท็บประวัติแต้ม
+      document.getElementById("tab-history").innerHTML = (DATA.history || []).length
+        ? DATA.history.map(h => `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex justify-between items-center gap-3">
+              <div>
+                <p class="text-xs font-medium text-white">${esc(h.detail)}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">${esc(h.date)}</p>
+              </div>
+              <span class="font-bold text-sm whitespace-nowrap ${h.points >= 0 ? "text-emerald-400" : "text-amber-400"}">
+                ${h.points >= 0 ? "+" : ""}${h.points}
+              </span>
+            </div>`).join("")
+        : `<p class="text-center text-xs text-slate-500 py-8">ยังไม่มีประวัติแต้ม</p>`;
+    }
+
+    function switchTab(tab) {
+      ["rewards", "coupons", "history"].forEach(k => {
+        document.getElementById("tab-" + k).classList.toggle("hidden", k !== tab);
+        document.getElementById("tab-btn-" + k).className = (k === tab)
+          ? "py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold"
+          : "py-2.5 rounded-xl text-slate-400";
+      });
+    }
+
+    async function redeemReward(rewardId, title, points) {
+      const confirm = await Swal.fire({
+        title: "ยืนยันแลกของรางวัล?",
+        html: `<b>${esc(title)}</b><br><span class="text-sm">ใช้ ${points} แต้ม</span>`,
         icon: "question",
         showCancelButton: true,
-        confirmButtonText: "ยืนยันแลกสิทธิ์",
+        confirmButtonColor: "#d97706",
+        confirmButtonText: "ยืนยันแลก",
         cancelButtonText: "ยกเลิก"
       });
-      if (!ok.isConfirmed) return;
+      if (!confirm.isConfirmed) return;
 
-      setLoader(true, "กำลังดำเนินการแลกของรางวัล...");
       try {
-        const res = await callGasApi({ action: "redeemReward", lineUserId: LINE_PROFILE.userId, rewardId: rewardId });
-        CRM_STATE = res;
-        renderApp();
-        setLoader(false);
+        DATA = await callGasApi({ action: "redeemReward", lineUserId: PROFILE.userId, rewardId: rewardId });
+        renderMember();
         Swal.fire({
+          icon: "success",
           title: "แลกของรางวัลสำเร็จ!",
-          html: `<b>${esc(res.redeemedTitle)}</b><br>รหัสคูปอง: <b class="text-amber-600 text-lg">${esc(res.couponCode)}</b><br><span class="text-xs text-slate-500">แสดงหน้านี้หรือแชต LINE ให้พนักงานหน้าร้าน</span>`,
-          icon: "success"
+          html: `<b>${esc(DATA.redeemedTitle)}</b><br>รหัสคูปอง: <b style="color:#d97706">${esc(DATA.couponCode)}</b><br><small>แสดงหน้านี้หรือแท็บคูปองของฉันให้พนักงานหน้าร้าน</small>`
         });
       } catch (err) {
-        setLoader(false);
         Swal.fire("แลกไม่สำเร็จ", err.message, "error");
       }
     }
 
-    function switchViewTab(tab) {
-      const isRew = tab === "rewards";
-      document.getElementById("panel-rewards").classList.toggle("hidden", !isRew);
-      document.getElementById("panel-history").classList.toggle("hidden", isRew);
-      document.getElementById("tab-btn-rewards").className = isRew ? "py-2 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950" : "py-2 rounded-lg text-xs font-medium text-slate-400";
-      document.getElementById("tab-btn-history").className = !isRew ? "py-2 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950" : "py-2 rounded-lg text-xs font-medium text-slate-400";
+    // ================= ระบบแชร์ลิงก์แนะนำเพื่อน =================
+
+    function getReferralUrl() {
+      return `https://liff.line.me/${LIFF_ID}?ref=${encodeURIComponent(DATA.member.id)}`;
     }
 
-    async function shareInviteFlex() {
+    async function shareToLine() {
+      const shareUrl = getReferralUrl();
+      const memberName = DATA.member.name;
+
       if (!liff.isApiAvailable("shareTargetPicker")) {
-        Swal.fire("แจ้งเตือน", "กรุณาเปิดผ่านแอป LINE เพื่อแชร์ให้เพื่อน", "info");
+        copyReferralLink();
         return;
       }
-      await liff.shareTargetPicker([{
-        type: "flex",
-        altText: "ชวนสมัครสมาชิกร้านตะเกียงไม้ รับฟรี 10 แต้ม!",
-        contents: {
-          type: "bubble",
-          body: {
-            type: "box",
-            layout: "vertical",
-            spacing: "sm",
-            contents: [
-              { type: "text", text: "ร้านตะเกียงไม้ Member Card", weight: "bold", size: "lg", color: "#b45309" },
-              { type: "text", text: "สมัครสมาชิกฟรีวันนี้ รับทันที 10 แต้ม สะสมครบแลกส่วนลดและเครื่องดื่มฟรีได้เลย!", size: "sm", wrap: true, color: "#475569" }
-            ]
-          },
-          footer: {
-            type: "box",
-            layout: "vertical",
-            contents: [{
-              type: "button",
-              style: "primary",
-              color: "#d97706",
-              action: { type: "uri", label: "สมัครสมาชิกฟรี", uri: `https://liff.line.me/${LIFF_ID}` }
-            }]
+
+      try {
+        const res = await liff.shareTargetPicker([{
+          type: "flex",
+          altText: `${memberName} ชวนคุณสมัครสมาชิก ${DATA.shopName} รับแต้มฟรี!`,
+          contents: {
+            type: "bubble",
+            header: {
+              type: "box",
+              layout: "vertical",
+              backgroundColor: "#78350f",
+              paddingAll: "16px",
+              contents: [
+                { type: "text", text: "คำเชิญจากเพื่อนสมาชิก", color: "#fde68a", size: "xs", weight: "bold" },
+                { type: "text", text: "ร้านตะเกียงไม้ มหาสารคาม", color: "#ffffff", size: "lg", weight: "bold", margin: "xs" }
+              ]
+            },
+            body: {
+              type: "box",
+              layout: "vertical",
+              spacing: "sm",
+              contents: [
+                { type: "text", text: `คุณ ${memberName} ชวนมาสะสมแต้ม!`, weight: "bold", size: "md", color: "#1e293b", wrap: true },
+                { type: "text", text: "สมัครสมาชิกฟรีวันนี้ รับแต้มต้อนรับทันทีเพื่อนำไปแลกส่วนลดค่าอาหารและเมนูฟรีที่ร้าน", size: "xs", color: "#475569", wrap: true }
+              ]
+            },
+            footer: {
+              type: "box",
+              layout: "vertical",
+              contents: [{
+                type: "button",
+                style: "primary",
+                color: "#b45309",
+                action: { type: "uri", label: "สมัครสมาชิก / รับแต้มฟรี", uri: shareUrl }
+              }]
+            }
           }
+        }]);
+
+        // หาก res มีค่า แปลว่าลูกค้ากดส่งให้เพื่อนจริง (ไม่ได้กดยกเลิก)
+        if (res) {
+          callGasApi({ action: "logShare", lineUserId: PROFILE.userId, channel: "LINE_SHARE_PICKER" }).catch(() => {});
+          Swal.fire("แชร์เรียบร้อย!", `เมื่อเพื่อนสมัครผ่านการ์ดนี้ คุณจะได้รับ +${DATA.referralBonusPoints || 10} แต้มอัตโนมัติ`, "success");
         }
-      }]);
+      } catch (err) {
+        Swal.fire("ไม่สามารถเปิดหน้าแชร์ได้", "ลองใช้ปุ่มคัดลอกลิงก์ชวนเพื่อนแทนได้ครับ", "warning");
+      }
     }
 
-    window.onload = initLiff;
+    async function copyReferralLink() {
+      const shareUrl = getReferralUrl();
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        callGasApi({ action: "logShare", lineUserId: PROFILE.userId, channel: "COPY_LINK" }).catch(() => {});
+        Swal.fire("คัดลอกลิงก์แล้ว!", "ส่งลิงก์นี้ให้เพื่อนในแชตหรือกลุ่ม LINE ได้เลยครับ", "success");
+      } catch (e) {
+        Swal.fire({ title: "คัดลอกลิงก์แนะนำเพื่อน", input: "text", inputValue: shareUrl });
+      }
+    }
+
+    initApp();
   </script>
 </body>
 </html>
