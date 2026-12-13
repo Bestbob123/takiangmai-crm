@@ -7,6 +7,7 @@
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Prompt', sans-serif; background: #0b1120; color: #f8fafc; }
@@ -30,7 +31,7 @@
     <div class="flex items-center justify-between gap-2">
       <div>
         <h1 class="text-lg font-bold text-amber-300">จองโต๊ะ ร้านตะเกียงไม้</h1>
-        <p class="text-xs text-slate-400">เลือกโต๊ะจากผังจริง &amp; สั่งอาหารล่วงหน้าได้ทันที</p>
+        <p class="text-xs text-slate-400">เลือกโต๊ะจากผังจริง ดูเมนู &amp; พิมพ์สั่งอาหารล่วงหน้าได้ทันที</p>
       </div>
       <button onclick="openRegisterFromGuest()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs whitespace-nowrap">สมัครสมาชิก</button>
     </div>
@@ -144,7 +145,7 @@
     <div id="tab-history" class="hidden space-y-2.5"></div>
   </div>
 
-  <!-- ==================== MODAL จองโต๊ะ + สั่งอาหารล่วงหน้า (Dark Theme) ==================== -->
+  <!-- ==================== MODAL จองโต๊ะ + ดู PDF & พิมพ์สั่งอาหารล่วงหน้า ==================== -->
   <div id="bk-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-slate-900 border border-amber-500/30 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
@@ -155,100 +156,138 @@
         <button type="button" onclick="closeBookingModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
       </div>
 
-      <!-- สลับ 2 ขั้นตอน -->
-      <div class="grid grid-cols-2 bg-slate-950/70 p-1.5 gap-1.5 border-b border-slate-800 shrink-0">
-        <button type="button" id="bk-step-btn-1" onclick="setBookingStep(1)" class="py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">1. ข้อมูลจองโต๊ะ</button>
-        <button type="button" id="bk-step-btn-2" onclick="setBookingStep(2)" class="py-2 rounded-xl text-xs font-medium text-slate-300 bg-slate-800/80">2. สั่งอาหารล่วงหน้า <span id="bk-cart-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-bold">0</span></button>
-      </div>
-
       <form id="bk-form" onsubmit="submitFloorBooking(event)" class="flex-1 overflow-y-auto p-4 space-y-3.5">
         <input type="hidden" id="bk-table-id">
 
-        <!-- Step 1 -->
-        <div id="bk-step-1" class="space-y-3">
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">วันที่จอง *</label>
-              <input type="date" id="bk-date" readonly class="w-full bg-slate-800/60 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300">
-            </div>
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">เวลาเข้าร้าน *</label>
-              <input type="time" id="bk-time" required value="18:00" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            </div>
-          </div>
-
-          <div id="bk-hours-wrap" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 space-y-1.5">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-amber-300">จำนวนชั่วโมงใช้ห้อง/เครื่องเสียง *</span>
-              <span id="bk-rate-lbl" class="font-bold text-amber-200">฿0/ชม.</span>
-            </div>
-            <div class="flex items-center gap-2.5">
-              <input type="number" id="bk-hours" min="1" max="12" value="2" oninput="updateBookingSummary()" class="w-20 bg-slate-800 border border-amber-400/50 rounded-xl px-3 py-1.5 text-sm font-bold text-center text-white">
-              <span class="text-xs text-amber-100">ชั่วโมง = <b id="bk-room-fee-txt" class="text-amber-300">฿0</b></span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">ชื่อผู้จอง *</label>
-              <input type="text" id="bk-name" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            </div>
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">เบอร์โทรศัพท์ *</label>
-              <input type="tel" id="bk-phone" required maxlength="10" placeholder="08xxxxxxxx" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5 items-end">
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">จำนวนท่าน *</label>
-              <input type="number" id="bk-guests" min="1" max="50" value="4" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            </div>
-            <label id="bk-combine-wrap" class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" id="bk-combine" class="rounded">
-              <span class="text-xs text-emerald-300 font-medium">ขอต่อโต๊ะเพิ่ม</span>
-            </label>
-          </div>
-
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">หมายเหตุเพิ่มเติม</label>
-            <input type="text" id="bk-note" placeholder="เช่น จัดวันเกิด, ขอเก้าอี้เด็ก, มาช้า 15 นาที" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            <label class="block text-[11px] text-slate-400 mb-1">วันที่จอง *</label>
+            <input type="date" id="bk-date" readonly class="w-full bg-slate-800/60 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300">
           </div>
-
-          <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex items-center justify-between gap-2">
-            <span class="text-[11px] text-slate-300">อยากสั่งอาหารล่วงหน้าไว้เลยไหม?</span>
-            <button type="button" onclick="setBookingStep(2)" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">เลือกเมนูอาหาร &rarr;</button>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">เวลาเข้าร้าน *</label>
+            <input type="time" id="bk-time" required value="18:00" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
           </div>
         </div>
 
-        <!-- Step 2: สั่งอาหารล่วงหน้า -->
-        <div id="bk-step-2" class="hidden space-y-3">
-          <div id="bk-menu-cats" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-          <div id="bk-menu-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-0.5"></div>
-          <div id="bk-cart-box" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 space-y-1">
-            <div class="text-xs font-bold text-amber-300">อาหารที่เลือกไว้:</div>
-            <div id="bk-cart-lines" class="text-[11px] text-amber-100 space-y-0.5"></div>
+        <div id="bk-hours-wrap" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-amber-300">จำนวนชั่วโมงใช้ห้อง/เครื่องเสียง *</span>
+            <span id="bk-rate-lbl" class="font-bold text-amber-200">฿0/ชม.</span>
           </div>
+          <div class="flex items-center gap-2.5">
+            <input type="number" id="bk-hours" min="1" max="12" value="2" oninput="updateRoomFeePreview()" class="w-20 bg-slate-800 border border-amber-400/50 rounded-xl px-3 py-1.5 text-sm font-bold text-center text-white">
+            <span class="text-xs text-amber-100">ชั่วโมง = <b id="bk-room-fee-txt" class="text-amber-300">฿0</b></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">ชื่อผู้จอง *</label>
+            <input type="text" id="bk-name" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">เบอร์โทรศัพท์ *</label>
+            <input type="tel" id="bk-phone" required maxlength="10" placeholder="08xxxxxxxx" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 items-end">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">จำนวนท่าน *</label>
+            <input type="number" id="bk-guests" min="1" max="50" value="4" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+          <label id="bk-combine-wrap" class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2 cursor-pointer">
+            <input type="checkbox" id="bk-combine" class="rounded">
+            <span class="text-xs text-emerald-300 font-medium">ขอต่อโต๊ะเพิ่ม</span>
+          </label>
+        </div>
+
+        <!-- ส่วนดูเล่มเมนู PDF และพิมพ์สั่งอาหารล่วงหน้า -->
+        <div class="bg-slate-950/70 border border-amber-500/30 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-amber-300">สั่งอาหารล่วงหน้า (ไม่บังคับ)</div>
+              <div class="text-[10px] text-slate-400">กดดูเล่มเมนูแล้วพิมพ์รายการที่ต้องการสั่งได้เลย</div>
+            </div>
+            <button type="button" onclick="openPdfMenu(3)" class="shrink-0 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm transition">
+              📖 ดูเมนู (PDF)
+            </button>
+          </div>
+
+          <textarea id="bk-food-text" rows="4"
+            placeholder="พิมพ์รายการอาหารและจำนวนที่ต้องการสั่ง เช่น&#10;- ปลาทอดน้ำปลา (ปลากะพง) 1&#10;- ต้มยำน้ำข้นทะเล หม้อไฟ 1 (เผ็ดน้อย)&#10;- ข้าวโถใหญ่ 1, น้ำเปล่าใหญ่ 2, น้ำแข็ง 1"
+            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+          <p class="text-[10px] text-slate-400">* ราคาอาหารคิดตามจริงที่หน้าร้าน แจ้งเพิ่มเติมได้ เช่น ไม่เผ็ด / แยกน้ำจิ้ม</p>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">หมายเหตุเพิ่มเติม</label>
+          <input type="text" id="bk-note" placeholder="เช่น จัดวันเกิด, ขอเก้าอี้เด็ก, มาช้า 15 นาที" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
         </div>
       </form>
 
       <div class="px-4 py-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-3 shrink-0">
         <div class="text-[11px] space-y-0.5">
-          <div class="text-slate-400">ค่าห้อง <b id="bk-sum-room" class="text-slate-200">฿0</b> • อาหาร <b id="bk-sum-food" class="text-slate-200">฿0</b></div>
-          <div class="text-sm font-bold text-white">รวม <span id="bk-sum-total" class="text-amber-400">฿0</span></div>
+          <div class="text-slate-400">ค่าห้อง/เครื่องเสียง</div>
+          <div class="text-sm font-bold text-white"><span id="bk-sum-room" class="text-amber-400">ฟรี</span></div>
         </div>
-        <button type="submit" form="bk-form" id="bk-submit-btn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition">ยืนยันจองโต๊ะ</button>
+        <button type="submit" form="bk-form" id="bk-submit-btn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition">ยืนยันส่งคำขอจอง</button>
       </div>
     </div>
   </div>
 
+  <!-- ==================== MODAL เปิดดูไฟล์เมนู PDF บนหน้าเว็บ (PDF.js) ==================== -->
+  <div id="pdf-modal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-sm z-[60] flex flex-col">
+    <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <div id="pdf-title" class="font-bold text-sm text-amber-300 truncate">เล่มเมนูร้านตะเกียงไม้</div>
+        <div id="pdf-sub" class="text-[11px] text-slate-400">กำลังเปิดไฟล์เมนู...</div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="pdf-zoom-btn" onclick="togglePdfZoom()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200">🔍 ซูม</button>
+        <a id="pdf-raw-link" href="./menu.pdf" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200">ไฟล์เต็ม</a>
+        <button type="button" onclick="closePdfMenu()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">ปิดกลับไปสั่ง</button>
+      </div>
+    </div>
+
+    <!-- แถบปุ่มข้ามหมวดหมู่เร็วตามสารบัญ 17 หน้า -->
+    <div id="pdf-jump-bar" class="px-3 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"></div>
+
+    <!-- พื้นที่แสดงหน้า PDF -->
+    <div id="pdf-stage" class="flex-1 overflow-auto flex items-center justify-center p-2 relative select-none">
+      <div id="pdf-loading" class="text-center space-y-2 py-10">
+        <div class="w-8 h-8 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <p class="text-xs text-slate-300">กำลังโหลดหน้าเมนู...</p>
+      </div>
+      <canvas id="pdf-canvas" onclick="togglePdfZoom()" class="hidden w-full max-w-xl h-auto rounded-xl shadow-2xl cursor-zoom-in bg-white"></canvas>
+      <div id="pdf-error" class="hidden max-w-xs text-center p-5 rounded-2xl bg-slate-900 border border-slate-700 space-y-2">
+        <div class="text-sm font-bold text-amber-300">ไม่สามารถโหลดไฟล์เมนู PDF ได้</div>
+        <div class="text-[11px] text-slate-400">ตรวจสอบว่าอัปโหลดไฟล์ชื่อ <span class="font-mono text-amber-200">menu.pdf</span> ไว้ใน GitHub แล้ว หรือกดเปิดไฟล์ด้านล่าง</div>
+        <a href="./menu.pdf" target="_blank" rel="noopener" class="inline-block mt-1 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">เปิดไฟล์ menu.pdf โดยตรง</a>
+      </div>
+    </div>
+
+    <!-- ปุ่มเปลี่ยนหน้าด้านล่าง -->
+    <div class="px-4 py-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-3 shrink-0">
+      <button type="button" id="pdf-prev" onclick="stepPdfPage(-1)" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-white text-xs font-semibold">&larr; หน้าก่อนหน้า</button>
+      <span id="pdf-page-pill" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs font-mono text-amber-300 shrink-0">- / -</span>
+      <button type="button" id="pdf-next" onclick="stepPdfPage(1)" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-35 text-slate-950 text-xs font-bold">หน้าถัดไป &rarr;</button>
+    </div>
+  </div>
+
   <script>
-    // ================= ตั้งค่า LIFF และ API =================
+    // ================= ตั้งค่า LIFF, API และไฟล์เมนู PDF =================
     const LIFF_ID = "2013138889-Oq2BqXY4";
-    // API เดิมสำหรับสมาชิก แต้ม คูปอง โปรโมชั่น (ห้ามลบ)
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyRw2Yc6m-k7kq0lpcNg8tJNmIYfNUJ0mZxDcPIaybL3e8z-_4DypD0UHJhxBt4UxlXVQ/exec";
-    // วางลิงก์ Web App (/exec) ของไฟล์ c bank (ที่ Deploy จากส่วนที่ 1) ตรงนี้
-    const BOOKING_API_URL = "https://script.google.com/macros/s/AKfycbw133WYBDhyjkhPqU452hGLlXrqG8LrcGnvV8OYSJn4lld84UHssyJuWAVJb38usTuekg/exec";
+    // ลิงก์ Web App (/exec) ของระบบรวม (หากใช้ รหัส.gs รวมระบบตัวเดียว ใส่ลิงก์เดียวกันได้เลย)
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbw7aacwiqK48Opxy68r3xa21g9E2JcGWlkbxsVQlF945pVIsgZ97sHhRmF3qv8kPUbiMQ/exec";
+    const BOOKING_API_URL = GAS_API_URL;
+    // ไฟล์เมนู PDF ที่อัปโหลดไว้ใน GitHub ข้าง index.html
+    const MENU_PDF_URL = "./menu.pdf";
+
+    if (typeof pdfjsLib !== "undefined") {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
 
     let PROFILE = null;
     let DATA = null;
@@ -261,8 +300,6 @@
     let MY_FLOOR_BOOKINGS = [];
     let ACTIVE_BOOKING_PREFIX = "mem";
     let SELECTED_TABLE = null;
-    let MENU_CAT = "ALL";
-    let CART = {};
 
     function esc(s) {
       return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
@@ -304,9 +341,6 @@
     }
 
     async function callBookingApi(payload) {
-      if (!BOOKING_API_URL || BOOKING_API_URL.includes("ใส่ลิงก์_WEB_APP")) {
-        throw new Error("ยังไม่ได้ใส่ BOOKING_API_URL ของไฟล์ c bank ใน index.html");
-      }
       const res = await fetch(BOOKING_API_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -345,8 +379,7 @@
       }
     }
 
-    // ================= ระบบผังจองโต๊ะ 3 โซน + สั่งอาหารล่วงหน้า =================
-
+    // ================= ระบบผังจองโต๊ะ 3 โซน =================
     function getCustomerPhone() {
       return (DATA && DATA.member && DATA.member.phone) || localStorage.getItem("takiangmai_guest_phone") || "";
     }
@@ -362,9 +395,12 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h3 class="font-bold text-sm text-amber-300">เลือกโต๊ะจากผังร้าน</h3>
-              <p class="text-[11px] text-slate-400">แตะโต๊ะสีเขียวเพื่อจองและสั่งอาหารล่วงหน้า</p>
+              <p class="text-[11px] text-slate-400">แตะโต๊ะสีเขียวเพื่อจอง &amp; พิมพ์สั่งอาหารล่วงหน้า</p>
             </div>
-            <button type="button" onclick="loadBookingFloor()" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[11px] text-slate-200">รีเฟรช</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openPdfMenu(3)" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-[11px] font-bold text-amber-300">📖 ดูเมนู</button>
+              <button type="button" onclick="loadBookingFloor()" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[11px] text-slate-200">รีเฟรช</button>
+            </div>
           </div>
 
           <div class="flex items-center gap-2">
@@ -446,12 +482,10 @@
       const byId = {};
       (FLOOR_DATA.tables || []).forEach(t => { byId[t.id] = t; });
 
-      // โซน 1: VIP 11
       const vip = byId["VIP-11"];
       const vipSt = map["VIP-11"];
       const vipSty = getDarkStatus(vipSt);
 
-      // โซน 2: เหมาห้องแอร์
       const acAllSt = map["AC-ALL"];
       let acCharterBtn = "";
       if (acAllSt) {
@@ -465,11 +499,9 @@
       bodyEl.innerHTML = `
         <!-- โซน 1: VIP 11 -->
         <div class="rounded-2xl border border-slate-700 bg-slate-950/60 overflow-hidden">
-          <div class="px-3.5 py-2.5 bg-slate-800/90 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-amber-300">โซน 1: ห้อง VIP 11</div>
-              <div class="text-[10px] text-slate-400">ห้องส่วนตัว + เครื่องเสียง • 12 คน • 150 บ./ชม.</div>
-            </div>
+          <div class="px-3.5 py-2.5 bg-slate-800/90">
+            <div class="text-xs font-bold text-amber-300">โซน 1: ห้อง VIP 11</div>
+            <div class="text-[10px] text-slate-400">ห้องส่วนตัว + เครื่องเสียง • 12 คน • 150 บ./ชม.</div>
           </div>
           <div class="p-4 relative border-t border-slate-800">
             <button type="button" ${vipSt ? "disabled" : ""} onclick="openBookingModal('VIP-11')"
@@ -503,11 +535,9 @@
 
         <!-- โซน 3: นอกร้าน -->
         <div class="rounded-2xl border border-slate-700 bg-slate-950/60 overflow-hidden">
-          <div class="px-3.5 py-2.5 bg-slate-800/90 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-emerald-300">โซน 3: โซนนอกร้าน (นอก12 – นอก27)</div>
-              <div class="text-[10px] text-slate-400">จองฟรี • นอก12 นั่ง 8 คน / อื่นๆ 4 คน • ต่อโต๊ะเพิ่มได้</div>
-            </div>
+          <div class="px-3.5 py-2.5 bg-slate-800/90">
+            <div class="text-xs font-bold text-emerald-300">โซน 3: โซนนอกร้าน (นอก12 – นอก27)</div>
+            <div class="text-[10px] text-slate-400">จองฟรี • นอก12 นั่ง 8 คน / อื่นๆ 4 คน • ต่อโต๊ะเพิ่มได้</div>
           </div>
           <div class="p-3 border-t border-slate-800 overflow-x-auto">
             <div class="min-w-[540px] grid grid-cols-12 gap-3">
@@ -560,12 +590,18 @@
       }
       box.innerHTML = MY_FLOOR_BOOKINGS.map(b => {
         const canCancel = b.status === "PENDING" || b.status === "CONFIRMED";
+        const hasTextFood = b.orderSummary && b.orderSummary !== "ยังไม่สั่งอาหารล่วงหน้า";
         const foodHtml = (b.items && b.items.length)
           ? `<div class="pt-1.5 mt-1.5 border-t border-slate-800 text-[11px] text-amber-200/90 space-y-0.5">
               <div class="font-semibold text-amber-300">อาหารที่สั่งล่วงหน้า:</div>
               ${b.items.map(i => `<div>• ${esc(i.menuName)} x${i.qty} (${fmtInt(i.lineTotal)})${i.itemNote ? " - " + esc(i.itemNote) : ""}</div>`).join("")}
             </div>`
-          : "";
+          : (hasTextFood
+            ? `<div class="pt-1.5 mt-1.5 border-t border-slate-800 text-[11px] text-amber-200/90">
+                <div class="font-semibold text-amber-300 mb-0.5">อาหารที่พิมพ์สั่งล่วงหน้า:</div>
+                <div class="whitespace-pre-line leading-relaxed">${esc(b.orderSummary)}</div>
+              </div>`
+            : "");
         return `
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
@@ -574,7 +610,7 @@
             </div>
             <div class="text-sm font-bold text-white">${esc(b.tableName)} <span class="text-xs font-normal text-slate-400">(โซน${esc(b.zone)})</span></div>
             <div class="text-xs text-slate-300">${esc(b.date)} เวลา ${esc(b.time)} น. • ${b.guests} ท่าน${b.hours > 0 ? ` • ${b.hours} ชม.` : ""}${b.combineTables ? " • ขอต่อโต๊ะเพิ่ม" : ""}</div>
-            ${b.grandTotal > 0 ? `<div class="text-xs font-semibold text-emerald-400">ยอดประมาณการ: ${fmtInt(b.grandTotal)}</div>` : ""}
+            ${b.roomFee > 0 ? `<div class="text-xs font-semibold text-emerald-400">ค่าห้อง/เครื่องเสียง: ${fmtInt(b.roomFee)}</div>` : ""}
             ${b.note ? `<div class="text-[11px] text-slate-400">หมายเหตุ: ${esc(b.note)}</div>` : ""}
             ${foodHtml}
             ${canCancel ? `
@@ -587,14 +623,12 @@
       }).join("");
     }
 
-    // ================= Modal จองโต๊ะ + สั่งอาหาร =================
+    // ================= Modal จองโต๊ะ + พิมพ์สั่งอาหาร =================
     function openBookingModal(tableId) {
       if (!FLOOR_DATA) return;
       const t = (FLOOR_DATA.tables || []).find(x => x.id === tableId);
       if (!t) return;
       SELECTED_TABLE = t;
-      CART = {};
-      MENU_CAT = "ALL";
 
       document.getElementById("bk-form").reset();
       document.getElementById("bk-table-id").value = t.id;
@@ -614,9 +648,7 @@
       }
       document.getElementById("bk-combine-wrap").classList.toggle("hidden", t.zone !== "นอกร้าน");
 
-      setBookingStep(1);
-      renderModalMenu();
-      updateBookingSummary();
+      updateRoomFeePreview();
       document.getElementById("bk-modal").classList.remove("hidden");
     }
 
@@ -624,87 +656,13 @@
       document.getElementById("bk-modal").classList.add("hidden");
     }
 
-    function setBookingStep(step) {
-      const s1 = step === 1;
-      document.getElementById("bk-step-1").classList.toggle("hidden", !s1);
-      document.getElementById("bk-step-2").classList.toggle("hidden", s1);
-      document.getElementById("bk-step-btn-1").className = s1 ? "py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950" : "py-2 rounded-xl text-xs font-medium text-slate-300 bg-slate-800/80";
-      document.getElementById("bk-step-btn-2").className = !s1 ? "py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950" : "py-2 rounded-xl text-xs font-medium text-slate-300 bg-slate-800/80";
-    }
-
-    function renderModalMenu() {
-      const list = ((FLOOR_DATA && FLOOR_DATA.menu) || []).filter(m => m.available);
-      const cats = ["ALL"];
-      list.forEach(m => { if (!cats.includes(m.category)) cats.push(m.category); });
-
-      document.getElementById("bk-menu-cats").innerHTML = cats.map(c => `
-        <button type="button" onclick="selectModalMenuCat(this.dataset.cat)" data-cat="${esc(c)}"
-          class="shrink-0 px-3 py-1 rounded-full text-[11px] font-medium border ${MENU_CAT === c ? "bg-amber-500 text-slate-950 border-amber-500 font-bold" : "bg-slate-800 text-slate-300 border-slate-700"}">
-          ${c === "ALL" ? "ทั้งหมด" : esc(c)}
-        </button>`).join("");
-
-      const filtered = list.filter(m => MENU_CAT === "ALL" || m.category === MENU_CAT);
-      document.getElementById("bk-menu-list").innerHTML = filtered.length ? filtered.map(m => {
-        const entry = CART[m.id] || { qty: 0, note: "" };
-        return `
-          <div class="p-3 rounded-2xl border ${entry.qty > 0 ? "border-amber-400/60 bg-amber-500/10" : "border-slate-800 bg-slate-800/60"}">
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <div class="font-semibold text-xs text-white">${esc(m.name)}</div>
-                <div class="text-[10px] text-slate-400">${esc(m.desc || m.category)}</div>
-                <div class="text-xs font-bold text-amber-400 mt-0.5">${fmtInt(m.price)}</div>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="changeCart('${esc(m.id)}',-1)" class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold">-</button>
-                <span class="w-6 text-center text-xs font-bold text-white">${entry.qty}</span>
-                <button type="button" onclick="changeCart('${esc(m.id)}',1)" class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-bold">+</button>
-              </div>
-            </div>
-            ${entry.qty > 0 ? `<input type="text" value="${esc(entry.note)}" oninput="setCartNote('${esc(m.id)}',this.value)" placeholder="หมายเหตุจานนี้ เช่น ไม่เผ็ด / แยกน้ำจิ้ม" class="mt-2 w-full bg-slate-900 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-[11px] text-white">` : ""}
-          </div>`;
-      }).join("") : `<p class="text-center text-xs text-slate-500 py-6">ยังไม่มีเมนูอาหาร</p>`;
-    }
-
-    function selectModalMenuCat(c) { MENU_CAT = c; renderModalMenu(); }
-
-    function changeCart(menuId, delta) {
-      const cur = CART[menuId] || { qty: 0, note: "" };
-      const next = Math.max(0, cur.qty + delta);
-      if (next === 0) delete CART[menuId];
-      else CART[menuId] = { qty: next, note: cur.note || "" };
-      renderModalMenu();
-      updateBookingSummary();
-    }
-
-    function setCartNote(menuId, val) { if (CART[menuId]) CART[menuId].note = val; }
-
-    function updateBookingSummary() {
+    function updateRoomFeePreview() {
       if (!SELECTED_TABLE) return;
-      const hrs = SELECTED_TABLE.pricePerHour > 0 ? Math.max(1, Number(document.getElementById("bk-hours").value) || 1) : 0;
-      const roomFee = SELECTED_TABLE.pricePerHour * hrs;
-      if (SELECTED_TABLE.pricePerHour > 0) document.getElementById("bk-room-fee-txt").textContent = fmtInt(roomFee);
-
-      const mMap = {};
-      ((FLOOR_DATA && FLOOR_DATA.menu) || []).forEach(m => { mMap[m.id] = m; });
-      let foodFee = 0, count = 0;
-      const lines = [];
-      Object.keys(CART).forEach(mid => {
-        const m = mMap[mid], c = CART[mid];
-        if (!m || !c || c.qty <= 0) return;
-        const line = m.price * c.qty;
-        foodFee += line; count += c.qty;
-        lines.push(`<div class="flex justify-between"><span>• ${esc(m.name)} x${c.qty}</span><b>${fmtInt(line)}</b></div>`);
-      });
-
-      const badge = document.getElementById("bk-cart-badge");
-      badge.textContent = count;
-      badge.classList.toggle("hidden", count === 0);
-      document.getElementById("bk-cart-box").classList.toggle("hidden", count === 0);
-      document.getElementById("bk-cart-lines").innerHTML = lines.join("");
-
-      document.getElementById("bk-sum-room").textContent = fmtInt(roomFee);
-      document.getElementById("bk-sum-food").textContent = fmtInt(foodFee);
-      document.getElementById("bk-sum-total").textContent = fmtInt(roomFee + foodFee);
+      const isPaid = SELECTED_TABLE.pricePerHour > 0;
+      const hrs = isPaid ? Math.max(1, Number(document.getElementById("bk-hours").value) || 1) : 0;
+      const roomFee = isPaid ? SELECTED_TABLE.pricePerHour * hrs : 0;
+      if (isPaid) document.getElementById("bk-room-fee-txt").textContent = fmtInt(roomFee);
+      document.getElementById("bk-sum-room").textContent = roomFee > 0 ? fmtInt(roomFee) : "ฟรี";
     }
 
     async function submitFloorBooking(e) {
@@ -712,7 +670,6 @@
       const name = document.getElementById("bk-name").value.trim();
       const phone = document.getElementById("bk-phone").value.trim();
       if (!name || !phone) {
-        setBookingStep(1);
         Swal.fire("กรอกข้อมูลไม่ครบ", "กรุณากรอกชื่อและเบอร์โทรศัพท์", "warning");
         return;
       }
@@ -723,7 +680,6 @@
 
       try {
         localStorage.setItem("takiangmai_guest_phone", phone);
-        const cartArr = Object.keys(CART).map(mid => ({ menuId: mid, qty: CART[mid].qty, note: CART[mid].note || "" }));
         const res = await callBookingApi({
           action: "createBooking",
           lineUserId: PROFILE ? PROFILE.userId : "",
@@ -735,8 +691,9 @@
           phone: phone,
           guests: document.getElementById("bk-guests").value,
           combineTables: document.getElementById("bk-combine").checked,
+          preOrderText: document.getElementById("bk-food-text").value.trim(),
           note: document.getElementById("bk-note").value.trim(),
-          cart: cartArr
+          cart: []
         });
 
         FLOOR_DATA = res.floor;
@@ -750,14 +707,14 @@
           icon: "success",
           title: "ส่งคำขอจองโต๊ะแล้ว!",
           html: `รหัสจอง: <b style="color:#d97706">${esc(bk.bookingId)}</b><br>โต๊ะ: <b>${esc(bk.tableName)}</b> (${esc(bk.date)} เวลา ${esc(bk.time)} น.)` +
-                (bk.grandTotal > 0 ? `<br>ยอดรวมประมาณการ: <b>${fmtInt(bk.grandTotal)}</b>` : "") +
-                `<br><small>ทางร้านได้รับข้อมูลแล้ว กรุณารอการยืนยันสถานะในหน้านี้ครับ</small>`
+                (bk.roomFee > 0 ? `<br>ค่าห้อง/เครื่องเสียง: <b>${fmtInt(bk.roomFee)}</b>` : "") +
+                `<br><small>ทางร้านได้รับข้อมูลและรายการอาหารแล้ว กรุณารอการยืนยันสถานะในหน้านี้ครับ</small>`
         });
       } catch (err) {
         Swal.fire("จองโต๊ะไม่สำเร็จ", err.message, "error");
       } finally {
         btn.disabled = false;
-        btn.textContent = "ยืนยันจองโต๊ะ";
+        btn.textContent = "ยืนยันส่งคำขอจอง";
       }
     }
 
@@ -796,8 +753,176 @@
       renderBookingShell("guest");
     }
 
-    // ================= โปรโมชั่น & สมัครสมาชิก & บัตรสมาชิก (ระบบเดิม 100%) =================
+    // ================= ระบบเปิดดูไฟล์ PDF เมนูอาหาร (PDF.js) =================
+    const PDF_CHAPTERS = [
+      { page: 1,  label: "ปกหน้า" },
+      { page: 2,  label: "สารบัญ" },
+      { page: 3,  label: "ปลาแนะนำ" },
+      { page: 4,  label: "หม้อไฟ" },
+      { page: 5,  label: "เมนูยำ" },
+      { page: 6,  label: "เมนูตำ" },
+      { page: 7,  label: "แซลมอน/ปลาคัง" },
+      { page: 8,  label: "ทานเล่น/เซ็ต" },
+      { page: 9,  label: "ของทอด (1)" },
+      { page: 10, label: "ของทอด (2)" },
+      { page: 11, label: "ผัดเผ็ด/ผัดผัก" },
+      { page: 12, label: "ผัดกลมกล่อม" },
+      { page: 13, label: "เมนูแกง" },
+      { page: 14, label: "ข้าว/ข้าวผัด" },
+      { page: 15, label: "ต้มถ้วย/จานเดียว" },
+      { page: 16, label: "เครื่องดื่ม/หวาน" },
+      { page: 17, label: "ปกหลัง" }
+    ];
 
+    let PDF_DOC = null;
+    let PDF_PAGE = 3;
+    let PDF_ZOOMED = false;
+    let PDF_RENDERING = false;
+    let PDF_PENDING_PAGE = null;
+    let PDF_TOUCH_X = 0;
+    let PDF_TOUCH_Y = 0;
+
+    async function openPdfMenu(startPage) {
+      PDF_PAGE = startPage || 3;
+      PDF_ZOOMED = false;
+      document.getElementById("pdf-raw-link").href = MENU_PDF_URL;
+      document.getElementById("pdf-modal").classList.remove("hidden");
+
+      if (PDF_DOC) {
+        renderPdfPage(PDF_PAGE);
+        return;
+      }
+
+      document.getElementById("pdf-loading").classList.remove("hidden");
+      document.getElementById("pdf-canvas").classList.add("hidden");
+      document.getElementById("pdf-error").classList.add("hidden");
+
+      try {
+        if (typeof pdfjsLib === "undefined") throw new Error("PDF.js ไม่พร้อมใช้งาน");
+        PDF_DOC = await pdfjsLib.getDocument(MENU_PDF_URL).promise;
+        if (PDF_PAGE > PDF_DOC.numPages) PDF_PAGE = 1;
+        renderPdfPage(PDF_PAGE);
+      } catch (err) {
+        document.getElementById("pdf-loading").classList.add("hidden");
+        document.getElementById("pdf-error").classList.remove("hidden");
+      }
+    }
+
+    function closePdfMenu() {
+      PDF_ZOOMED = false;
+      document.getElementById("pdf-modal").classList.add("hidden");
+    }
+
+    function stepPdfPage(delta) {
+      if (!PDF_DOC) return;
+      const next = PDF_PAGE + delta;
+      if (next < 1 || next > PDF_DOC.numPages) return;
+      PDF_PAGE = next;
+      PDF_ZOOMED = false;
+      renderPdfPage(PDF_PAGE);
+    }
+
+    function jumpPdfPage(pageNum) {
+      if (!PDF_DOC) return;
+      PDF_PAGE = Math.max(1, Math.min(PDF_DOC.numPages, pageNum));
+      PDF_ZOOMED = false;
+      renderPdfPage(PDF_PAGE);
+    }
+
+    function togglePdfZoom() {
+      PDF_ZOOMED = !PDF_ZOOMED;
+      applyPdfZoomUI();
+    }
+
+    function applyPdfZoomUI() {
+      const canvas = document.getElementById("pdf-canvas");
+      const stage = document.getElementById("pdf-stage");
+      const btn = document.getElementById("pdf-zoom-btn");
+      if (PDF_ZOOMED) {
+        canvas.className = "w-[175%] max-w-none h-auto rounded-xl shadow-2xl cursor-zoom-out bg-white";
+        stage.classList.remove("items-center", "justify-center");
+        stage.classList.add("items-start", "justify-start");
+        btn.textContent = "🔎 ย่อกลับ";
+      } else {
+        canvas.className = "w-full max-w-xl h-auto rounded-xl shadow-2xl cursor-zoom-in bg-white";
+        stage.classList.add("items-center", "justify-center");
+        stage.classList.remove("items-start", "justify-start");
+        stage.scrollTop = 0;
+        stage.scrollLeft = 0;
+        btn.textContent = "🔍 ซูม";
+      }
+    }
+
+    async function renderPdfPage(num) {
+      if (!PDF_DOC) return;
+      if (PDF_RENDERING) {
+        PDF_PENDING_PAGE = num;
+        return;
+      }
+      PDF_RENDERING = true;
+      const total = PDF_DOC.numPages;
+      const ch = PDF_CHAPTERS.find(c => c.page === num);
+
+      document.getElementById("pdf-title").textContent = ch ? ch.label : `เมนูหน้า ${num}`;
+      document.getElementById("pdf-sub").textContent = `หน้า ${num} / ${total} • ปัดซ้าย-ขวาเปลี่ยนหน้า หรือแตะรูปเพื่อซูม`;
+      document.getElementById("pdf-page-pill").textContent = `${num} / ${total}`;
+      document.getElementById("pdf-prev").disabled = num <= 1;
+      document.getElementById("pdf-next").disabled = num >= total;
+
+      document.getElementById("pdf-jump-bar").innerHTML = PDF_CHAPTERS.filter(c => c.page <= total).map(c => `
+        <button type="button" onclick="jumpPdfPage(${c.page})"
+          class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border ${c.page === num ? "bg-amber-500 text-slate-950 border-amber-500 font-bold" : "bg-slate-800 text-slate-300 border-slate-700"}">
+          ${esc(c.label)}
+        </button>`).join("");
+
+      try {
+        const page = await PDF_DOC.getPage(num);
+        const baseVp = page.getViewport({ scale: 1 });
+        const targetScale = Math.min(2.2, 1300 / baseVp.width);
+        const vp = page.getViewport({ scale: targetScale });
+
+        const canvas = document.getElementById("pdf-canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = Math.floor(vp.width);
+        canvas.height = Math.floor(vp.height);
+
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        document.getElementById("pdf-loading").classList.add("hidden");
+        document.getElementById("pdf-error").classList.add("hidden");
+        canvas.classList.remove("hidden");
+        applyPdfZoomUI();
+      } catch (err) {
+        document.getElementById("pdf-loading").classList.add("hidden");
+        document.getElementById("pdf-error").classList.remove("hidden");
+      } finally {
+        PDF_RENDERING = false;
+        if (PDF_PENDING_PAGE !== null) {
+          const nextNum = PDF_PENDING_PAGE;
+          PDF_PENDING_PAGE = null;
+          renderPdfPage(nextNum);
+        }
+      }
+    }
+
+    (function initPdfSwipe() {
+      const stage = document.getElementById("pdf-stage");
+      if (!stage) return;
+      stage.addEventListener("touchstart", e => {
+        if (PDF_ZOOMED || e.touches.length !== 1) return;
+        PDF_TOUCH_X = e.touches[0].clientX;
+        PDF_TOUCH_Y = e.touches[0].clientY;
+      }, { passive: true });
+      stage.addEventListener("touchend", e => {
+        if (PDF_ZOOMED || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - PDF_TOUCH_X;
+        const dy = e.changedTouches[0].clientY - PDF_TOUCH_Y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+          stepPdfPage(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    })();
+
+    // ================= โปรโมชั่น สมัครสมาชิก & บัตรสมาชิก (ระบบเดิม 100%) =================
     function buildPromoCardsHtml(promos) {
       if (!promos || !promos.length) {
         return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">ยังไม่มีโปรโมชั่นในขณะนี้ ติดตามโปรใหม่ๆ เร็วๆ นี้นะครับ</div>`;
