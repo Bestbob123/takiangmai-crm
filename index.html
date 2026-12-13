@@ -31,7 +31,7 @@
     <div class="flex items-center justify-between gap-2">
       <div>
         <h1 class="text-lg font-bold text-amber-300">จองโต๊ะ ร้านตะเกียงไม้</h1>
-        <p class="text-xs text-slate-400">เลือกโต๊ะจากผังจริง สั่งอาหารล่วงหน้า &amp; แนบสลิปได้ทันที</p>
+        <p class="text-xs text-slate-400">เลือกโต๊ะจากผังจริง สั่งอาหารล่วงหน้า &amp; แก้ไข/แนบสลิปทีหลังได้</p>
       </div>
       <button onclick="openRegisterFromGuest()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs whitespace-nowrap">สมัครสมาชิก</button>
     </div>
@@ -145,7 +145,7 @@
     <div id="tab-history" class="hidden space-y-2.5"></div>
   </div>
 
-  <!-- ==================== MODAL จองโต๊ะ + สั่งอาหาร (PDF/เลือกเมนู) + QR ชำระเงิน & แนบสลิป ==================== -->
+  <!-- ==================== MODAL จองโต๊ะ / แก้ไขการจอง + สั่งอาหาร + QR ชำระเงิน & แนบสลิป (ไม่บังคับแนบทันที) ==================== -->
   <div id="bk-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-slate-900 border border-amber-500/30 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-md max-h-[94vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
@@ -158,6 +158,7 @@
 
       <form id="bk-form" onsubmit="submitFloorBooking(event)" class="flex-1 overflow-y-auto p-4 space-y-3.5">
         <input type="hidden" id="bk-table-id">
+        <input type="hidden" id="bk-edit-id">
 
         <!-- หมายเหตุช่วงเวลา 18.00-19.00 น. -->
         <div class="bg-amber-500/15 border border-amber-400/50 rounded-2xl p-3 flex items-start gap-2.5">
@@ -165,6 +166,14 @@
           <p id="bk-modal-notice" class="text-[11px] text-amber-100 leading-relaxed font-medium">
             หลัง 18.00-19.00 น. รบกวนสั่งอาหารล่วงหน้า เนื่องจากช่วงเวลานี้มีลูกค้าใช้บริการจำนวนมาก เพื่อความรวดเร็วในการรับอาหาร
           </p>
+        </div>
+
+        <!-- แถบแจ้งโหมดแก้ไข + ปุ่มลัดเลื่อนไปช่องแนบสลิป -->
+        <div id="bk-edit-banner" class="hidden bg-sky-500/15 border border-sky-400/40 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div class="text-[11px] text-sky-100 leading-snug">
+            แก้ไขรายการ <b id="bk-edit-code" class="font-mono text-amber-300"></b> • ปรับข้อมูลหรือแนบสลิปเพิ่มได้ทันที
+          </div>
+          <button type="button" onclick="scrollToSlipSection()" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-[10px]">ไปช่องสลิป ↓</button>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -229,7 +238,7 @@
             <button type="button" id="food-mode-btn-text" onclick="switchFoodMode('text')" class="py-1.5 rounded-lg text-slate-400">พิมพ์สั่งเอง</button>
           </div>
 
-          <!-- โหมด 1: เลือกจากรายการเมนูในระบบ (คิดยอดอัตโนมัติ) -->
+          <!-- โหมด 1: เลือกจากรายการเมนูในระบบ -->
           <div id="food-mode-pick" class="space-y-2">
             <div class="grid grid-cols-2 gap-1.5">
               <input type="text" id="bk-menu-search" oninput="renderMenuPicker()" placeholder="ค้นหาเมนู..." class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-white">
@@ -253,14 +262,14 @@
           </div>
         </div>
 
-        <!-- ส่วน QR Code ชำระเงิน & แนบสลิปโอนเงิน -->
+        <!-- ส่วน QR Code ชำระเงิน & แนบสลิปโอนเงิน (ไม่บังคับแนบทันที แนบทีหลังได้) -->
         <div id="bk-payment-section" class="bg-slate-950/80 border border-sky-500/35 rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-xs font-bold text-sky-300">สแกน QR ชำระเงิน &amp; แนบสลิป</div>
-              <div class="text-[10px] text-slate-400">แตะที่รูป QR เพื่อขยายหรือบันทึกลงเครื่อง</div>
+              <div class="text-[10px] text-slate-400">ไม่บังคับแนบทันที แนบทีหลังในประวัติการจองได้</div>
             </div>
-            <span id="bk-slip-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">แนบสลิปได้</span>
+            <span id="bk-slip-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">แนบทีหลังได้</span>
           </div>
 
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex flex-col items-center text-center space-y-2">
@@ -280,14 +289,26 @@
             </div>
           </div>
 
+          <!-- สลิปเดิมที่เคยแนบไว้ (แสดงเมื่อกดแก้ไขคิวที่เคยแนบสลิปแล้ว) -->
+          <div id="bk-existing-slip-box" class="hidden bg-emerald-500/10 border border-emerald-500/35 rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img id="bk-existing-slip-thumb" src="" alt="สลิปเดิม" class="w-11 h-11 rounded-lg object-cover border border-emerald-500/40 bg-white shrink-0">
+              <div class="min-w-0">
+                <div class="text-[11px] font-bold text-emerald-300">แนบสลิปไว้แล้ว</div>
+                <div class="text-[10px] text-slate-400 truncate">เลือกไฟล์ด้านล่างหากต้องการเปลี่ยนรูปใหม่</div>
+              </div>
+            </div>
+            <a id="bk-existing-slip-link" href="#" target="_blank" rel="noopener" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-emerald-500/40 text-[10px] text-emerald-300 font-semibold">ดูรูปเดิม</a>
+          </div>
+
           <div class="space-y-2">
-            <label id="bk-slip-label" class="block text-[11px] font-semibold text-slate-200">แนบรูปสลิปโอนเงิน</label>
+            <label id="bk-slip-label" class="block text-[11px] font-semibold text-slate-200">แนบรูปสลิปโอนเงิน (ไม่บังคับ — ส่งทีหลังได้)</label>
             <input type="file" id="bk-slip-file" accept="image/*" onchange="handleSlipSelect(this)"
               class="block w-full text-[11px] text-slate-300 file:mr-2.5 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-sky-500 file:text-slate-950 hover:file:bg-sky-400 border border-dashed border-slate-700 rounded-xl p-1.5 bg-slate-900 cursor-pointer">
             <div id="bk-slip-preview-wrap" class="hidden bg-slate-900 border border-emerald-500/40 rounded-xl p-2 text-center space-y-1.5">
               <img id="bk-slip-preview-img" src="" alt="สลิปโอนเงิน" class="max-h-48 mx-auto rounded-lg object-contain">
               <div class="flex items-center justify-between px-1">
-                <span class="text-[10px] text-emerald-300 font-semibold">✓ แนบสลิปพร้อมส่งแล้ว</span>
+                <span class="text-[10px] text-emerald-300 font-semibold">✓ แนบสลิปใหม่พร้อมส่งแล้ว</span>
                 <button type="button" onclick="clearSlipFile()" class="text-[11px] text-rose-400 hover:underline">ลบรูปสลิป</button>
               </div>
             </div>
@@ -303,7 +324,7 @@
       <div class="px-4 py-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-3 shrink-0">
         <div class="text-[11px] space-y-0.5">
           <div class="text-slate-400">ห้อง: <b id="bk-sum-room" class="text-slate-200">ฟรี</b> • อาหาร: <b id="bk-sum-food" class="text-slate-200">฿0</b></div>
-          <div class="text-sm font-bold text-white">รวมชำระ: <span id="bk-sum-grand" class="text-amber-400">ฟรี</span></div>
+          <div class="text-sm font-bold text-white">รวม: <span id="bk-sum-grand" class="text-amber-400">ฟรี</span></div>
         </div>
         <button type="submit" form="bk-form" id="bk-submit-btn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition">ยืนยันส่งคำขอจอง</button>
       </div>
@@ -324,10 +345,8 @@
       </div>
     </div>
 
-    <!-- แถบปุ่มข้ามหมวดหมู่เร็วตามสารบัญ 17 หน้า -->
     <div id="pdf-jump-bar" class="px-3 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"></div>
 
-    <!-- พื้นที่แสดงหน้า PDF -->
     <div id="pdf-stage" class="flex-1 overflow-auto flex items-center justify-center p-2 relative select-none">
       <div id="pdf-loading" class="text-center space-y-2 py-10">
         <div class="w-8 h-8 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -341,7 +360,6 @@
       </div>
     </div>
 
-    <!-- ปุ่มเปลี่ยนหน้าด้านล่าง -->
     <div class="px-4 py-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-3 shrink-0">
       <button type="button" id="pdf-prev" onclick="stepPdfPage(-1)" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-white text-xs font-semibold">&larr; หน้าก่อนหน้า</button>
       <span id="pdf-page-pill" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs font-mono text-amber-300 shrink-0">- / -</span>
@@ -352,10 +370,9 @@
   <script>
     // ================= ตั้งค่า LIFF, API, ไฟล์เมนู PDF และรูป QR สำรอง =================
     const LIFF_ID = "2013138889-Oq2BqXY4";
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxinJbO9yr46EWXn2otapuPpYkdGsCwHecGkqZlFaQLQ9m0n8HScHhpPYu0BRGcoKBW5g/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxJs_1QFFp0N_X0bCN8U9SKwsYxPgujtAD30GKA76oR3S6bB0LHj8e_5ZjiG5weqaVdxA/exec";
     const BOOKING_API_URL = GAS_API_URL;
     const MENU_PDF_URL = "./menu.pdf";
-    // รูป QR สำรอง (ระบบจะดึงรูปที่เจ้าของร้านอัปโหลดในหน้า Admin ก่อน หากยังไม่ได้อัปโหลดจะใช้ไฟล์นี้)
     const FALLBACK_SHOP_QR_URL = "./qr-payment.jpg";
     const DEFAULT_BOOKING_NOTICE = "หลัง 18.00-19.00 น. รบกวนสั่งอาหารล่วงหน้า เนื่องจากช่วงเวลานี้มีลูกค้าใช้บริการจำนวนมาก เพื่อความรวดเร็วในการรับอาหาร";
     const DEFAULT_BANK_TEXT = "ชื่อบัญชี: ห้างหุ้นส่วนจำกัด ตะเกียงไม้ 2026 (ธ.กรุงไทย / ถุงเงิน)";
@@ -369,12 +386,13 @@
     let REF_CODE = "";
     let INITIAL_TAB = "rewards";
 
-    // สถานะผังจองโต๊ะ, ตะกร้าอาหาร และสลิป
+    // สถานะผังจองโต๊ะ, แก้ไขการจอง, ตะกร้าอาหาร และสลิป
     let FLOOR_DATE = "";
     let FLOOR_DATA = null;
     let MY_FLOOR_BOOKINGS = [];
     let ACTIVE_BOOKING_PREFIX = "mem";
     let SELECTED_TABLE = null;
+    let EDITING_BOOKING = null;
     let CART = {};
     let SLIP_BASE64 = "";
     let CURRENT_QR_SRC = "";
@@ -520,7 +538,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h3 class="font-bold text-sm text-amber-300">เลือกโต๊ะจากผังร้าน</h3>
-              <p class="text-[11px] text-slate-400">แตะโต๊ะสีเขียวเพื่อจอง สั่งอาหาร &amp; แนบสลิปโอนเงิน</p>
+              <p class="text-[11px] text-slate-400">แตะโต๊ะสีเขียวเพื่อจอง (ยังไม่บังคับแนบสลิปทันที ส่งทีหลังได้)</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="openPdfMenu(3)" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-[11px] font-bold text-amber-300">📖 ดูเมนู</button>
@@ -715,7 +733,20 @@
       if (b.paymentStatus === "VERIFIED") return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">ตรวจสลิปแล้ว</span>`;
       if (b.slipUrl || b.paymentStatus === "SLIP_UPLOADED") return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">แนบสลิปแล้ว</span>`;
       if (b.paymentStatus === "REJECTED") return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300">สลิปไม่ผ่าน</span>`;
-      return "";
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400">ยังไม่แนบสลิป</span>`;
+    }
+
+    function viewMyBookingSlip(bookingId) {
+      const b = MY_FLOOR_BOOKINGS.find(x => x.bookingId === bookingId);
+      if (!b || !b.slipUrl) return;
+      Swal.fire({
+        title: `สลิปโอนเงิน • ${b.tableName}`,
+        text: `รหัสจอง ${b.bookingId}` + (b.grandTotal > 0 ? ` • ยอดรวม ${fmtInt(b.grandTotal)}` : ""),
+        imageUrl: b.slipUrl,
+        imageAlt: "สลิปโอนเงิน",
+        confirmButtonColor: "#d97706",
+        confirmButtonText: "ปิด"
+      });
     }
 
     function drawMyFloorBookings(prefix) {
@@ -726,8 +757,9 @@
         return;
       }
       box.innerHTML = MY_FLOOR_BOOKINGS.map(b => {
-        const canCancel = b.status === "PENDING" || b.status === "CONFIRMED";
+        const canEdit = b.status === "PENDING" || b.status === "CONFIRMED";
         const hasTextFood = b.orderSummary && b.orderSummary !== "ยังไม่สั่งอาหารล่วงหน้า";
+        const editLabel = b.slipUrl ? "แก้ไข / เปลี่ยนสลิป" : "แก้ไข / แนบสลิป";
         const foodHtml = (b.items && b.items.length)
           ? `<div class="pt-1.5 mt-1.5 border-t border-slate-800 text-[11px] text-amber-200/90 space-y-0.5">
               <div class="font-semibold text-amber-300">อาหารที่สั่งล่วงหน้า (${fmtInt(b.foodTotal)}):</div>
@@ -750,26 +782,56 @@
             ${b.grandTotal > 0 ? `<div class="text-xs font-semibold text-emerald-400">ยอดรวม: ${fmtInt(b.grandTotal)}${b.roomFee > 0 ? ` (ค่าห้อง ${fmtInt(b.roomFee)})` : ""}</div>` : ""}
             ${b.note ? `<div class="text-[11px] text-slate-400">หมายเหตุ: ${esc(b.note)}</div>` : ""}
             ${foodHtml}
-            ${canCancel ? `
-              <div class="pt-1.5">
+            <div class="pt-2 flex flex-wrap items-center gap-2">
+              ${canEdit ? `
+                <button type="button" onclick="openEditBookingModal('${esc(b.bookingId)}', false)" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold">
+                  ${editLabel}
+                </button>` : ""}
+              ${canEdit && !b.slipUrl ? `
+                <button type="button" onclick="openEditBookingModal('${esc(b.bookingId)}', true)" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-[11px] font-semibold">
+                  แนบสลิปโอนเงิน
+                </button>` : ""}
+              ${b.slipUrl ? `
+                <button type="button" onclick="viewMyBookingSlip('${esc(b.bookingId)}')" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-[11px] font-semibold">
+                  ดูสลิปที่แนบ
+                </button>` : ""}
+              ${canEdit ? `
                 <button type="button" onclick="cancelFloorBooking('${esc(b.bookingId)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-semibold">
                   ยกเลิกการจองนี้
-                </button>
-              </div>` : ""}
+                </button>` : ""}
+            </div>
           </div>`;
       }).join("");
     }
 
-    // ================= Modal จองโต๊ะ + เลือกเมนู/พิมพ์สั่ง + QR & สลิป =================
+    // ================= Modal จองใหม่ & แก้ไข/แนบสลิปทีหลัง =================
+    function setIdentityFieldsEditable(editable) {
+      const nameEl = document.getElementById("bk-name");
+      const phoneEl = document.getElementById("bk-phone");
+      nameEl.readOnly = !editable;
+      phoneEl.readOnly = !editable;
+      nameEl.className = editable
+        ? "w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+        : "w-full bg-slate-800/50 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-400";
+      phoneEl.className = nameEl.className;
+    }
+
+    function scrollToSlipSection() {
+      const el = document.getElementById("bk-payment-section");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
     function openBookingModal(tableId) {
       if (!FLOOR_DATA) return;
       const t = (FLOOR_DATA.tables || []).find(x => x.id === tableId);
       if (!t) return;
+      EDITING_BOOKING = null;
       SELECTED_TABLE = t;
       CART = {};
       clearSlipFile();
 
       document.getElementById("bk-form").reset();
+      document.getElementById("bk-edit-id").value = "";
       document.getElementById("bk-table-id").value = t.id;
       document.getElementById("bk-date").value = FLOOR_DATE;
       document.getElementById("bk-time").value = "18:00";
@@ -778,6 +840,12 @@
       document.getElementById("bk-guests").value = Math.min(t.seats, t.isCharter ? 10 : t.seats);
       document.getElementById("bk-modal-title").textContent = "จอง " + t.name + " (โซน" + t.zone + ")";
       document.getElementById("bk-modal-sub").textContent = "รองรับ " + t.seats + " คน" + (t.note ? " • " + t.note : "");
+      document.getElementById("bk-submit-btn").textContent = "ยืนยันส่งคำขอจอง";
+
+      setIdentityFieldsEditable(true);
+      document.getElementById("bk-edit-banner").classList.add("hidden");
+      document.getElementById("bk-existing-slip-box").classList.add("hidden");
+      document.getElementById("bk-slip-label").textContent = "แนบรูปสลิปโอนเงิน (ไม่บังคับ — ส่งทีหลังได้)";
 
       const cfg = getActivePaymentConfig();
       document.getElementById("bk-modal-notice").textContent = cfg.bookingNotice || DEFAULT_BOOKING_NOTICE;
@@ -801,8 +869,99 @@
       document.getElementById("bk-modal").classList.remove("hidden");
     }
 
+    function openEditBookingModal(bookingId, focusSlip) {
+      const b = MY_FLOOR_BOOKINGS.find(x => x.bookingId === bookingId);
+      if (!b) return;
+      EDITING_BOOKING = b;
+      const foundTable = ((FLOOR_DATA && FLOOR_DATA.tables) || []).find(t => t.id === b.tableId);
+      SELECTED_TABLE = foundTable || {
+        id: b.tableId || "",
+        name: b.tableName || "",
+        zone: b.zone || "",
+        seats: b.seats || 4,
+        pricePerHour: Number(b.pricePerHour) || 0,
+        note: ""
+      };
+      CART = {};
+      clearSlipFile();
+
+      document.getElementById("bk-form").reset();
+      document.getElementById("bk-edit-id").value = b.bookingId;
+      document.getElementById("bk-table-id").value = SELECTED_TABLE.id;
+      document.getElementById("bk-date").value = b.date;
+      document.getElementById("bk-time").value = b.time || "18:00";
+      document.getElementById("bk-name").value = b.customerName || (DATA && DATA.member && DATA.member.name) || "";
+      document.getElementById("bk-phone").value = b.phone || getCustomerPhone();
+      document.getElementById("bk-guests").value = b.guests || 1;
+      document.getElementById("bk-combine").checked = !!b.combineTables;
+      document.getElementById("bk-note").value = b.note || "";
+
+      setIdentityFieldsEditable(false);
+      document.getElementById("bk-edit-code").textContent = b.bookingId;
+      document.getElementById("bk-edit-banner").classList.remove("hidden");
+      document.getElementById("bk-modal-title").textContent = "แก้ไข / แนบสลิป • " + b.tableName;
+      document.getElementById("bk-modal-sub").textContent = `รหัสจอง ${b.bookingId} • วันที่ ${b.date} (โซน${b.zone})`;
+      document.getElementById("bk-submit-btn").textContent = "บันทึกการแก้ไข / ส่งสลิป";
+
+      const cfg = getActivePaymentConfig();
+      document.getElementById("bk-modal-notice").textContent = cfg.bookingNotice || DEFAULT_BOOKING_NOTICE;
+
+      const isPaid = SELECTED_TABLE.pricePerHour > 0;
+      document.getElementById("bk-hours-wrap").classList.toggle("hidden", !isPaid);
+      if (isPaid) {
+        document.getElementById("bk-hours").value = b.hours > 0 ? b.hours : 2;
+        document.getElementById("bk-rate-lbl").textContent = fmtInt(SELECTED_TABLE.pricePerHour) + "/ชม.";
+      }
+      document.getElementById("bk-combine-wrap").classList.toggle("hidden", SELECTED_TABLE.zone !== "นอกร้าน");
+
+      // โหลดรายการอาหารเดิม
+      const hasItems = Array.isArray(b.items) && b.items.length > 0 && b.items.some(it => !!it.menuId);
+      if (hasItems) {
+        b.items.forEach(it => {
+          if (!it.menuId) return;
+          CART[it.menuId] = {
+            menuId: it.menuId,
+            name: it.menuName,
+            price: Number(it.unitPrice) || 0,
+            qty: Number(it.qty) || 1,
+            note: it.itemNote || ""
+          };
+        });
+        document.getElementById("bk-food-text").value = "";
+        switchFoodMode("pick");
+      } else if (b.orderSummary && b.orderSummary !== "ยังไม่สั่งอาหารล่วงหน้า") {
+        document.getElementById("bk-food-text").value = b.orderSummary;
+        switchFoodMode("text");
+      } else {
+        document.getElementById("bk-food-text").value = "";
+        switchFoodMode((FLOOR_DATA && FLOOR_DATA.menu && FLOOR_DATA.menu.length) ? "pick" : "text");
+      }
+
+      // แสดงรูปสลิปเดิมหากเคยแนบไว้แล้ว
+      if (b.slipUrl) {
+        document.getElementById("bk-existing-slip-thumb").src = b.slipUrl;
+        document.getElementById("bk-existing-slip-link").href = b.slipUrl;
+        document.getElementById("bk-existing-slip-box").classList.remove("hidden");
+        document.getElementById("bk-slip-label").textContent = "อัปโหลดสลิปใหม่เพื่อเปลี่ยนรูปเดิม (ไม่บังคับ)";
+      } else {
+        document.getElementById("bk-existing-slip-box").classList.add("hidden");
+        document.getElementById("bk-slip-label").textContent = "แนบรูปสลิปโอนเงินเพิ่มเติม";
+      }
+
+      buildMenuCategoryOptions();
+      document.getElementById("bk-menu-search").value = "";
+      document.getElementById("bk-menu-cat").value = "ALL";
+      renderMenuPicker();
+      renderCartBox();
+      recalcTotals();
+
+      document.getElementById("bk-modal").classList.remove("hidden");
+      if (focusSlip) setTimeout(scrollToSlipSection, 120);
+    }
+
     function closeBookingModal() {
       document.getElementById("bk-modal").classList.add("hidden");
+      EDITING_BOOKING = null;
     }
 
     function switchFoodMode(mode) {
@@ -916,20 +1075,11 @@
       document.getElementById("bk-sum-food").textContent = fmtInt(foodTotal);
       document.getElementById("bk-sum-grand").textContent = grandTotal > 0 ? fmtInt(grandTotal) : "ฟรี";
 
-      // อัปเดตกล่อง QR ชำระเงิน & สถานะบังคับแนบสลิป
-      const badge = document.getElementById("bk-slip-badge");
-      const slipLbl = document.getElementById("bk-slip-label");
       const amtBox = document.getElementById("bk-pay-amount-box");
       if (grandTotal > 0) {
-        badge.textContent = "ต้องแนบสลิปก่อนยืนยัน";
-        badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300";
-        slipLbl.textContent = "แนบรูปสลิปโอนเงิน * (จำเป็นต้องแนบสำหรับยอด " + fmtInt(grandTotal) + ")";
         amtBox.classList.remove("hidden");
         document.getElementById("bk-pay-amount-val").textContent = fmtInt(grandTotal);
       } else {
-        badge.textContent = "สแกนจ่าย / แนบสลิปได้";
-        badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300";
-        slipLbl.textContent = "แนบรูปสลิปโอนเงิน (กรณีโอนชำระค่าอาหาร/มัดจำล่วงหน้า)";
         amtBox.classList.add("hidden");
       }
 
@@ -1042,9 +1192,10 @@
 
     async function submitFloorBooking(e) {
       e.preventDefault();
+      const editId = document.getElementById("bk-edit-id").value.trim();
       const name = document.getElementById("bk-name").value.trim();
       const phone = document.getElementById("bk-phone").value.trim();
-      if (!name || !phone) {
+      if (!editId && (!name || !phone)) {
         Swal.fire("กรอกข้อมูลไม่ครบ", "กรุณากรอกชื่อและเบอร์โทรศัพท์", "warning");
         return;
       }
@@ -1054,23 +1205,51 @@
         qty: CART[k].qty,
         note: CART[k].note
       }));
-      let foodTotal = 0;
-      Object.keys(CART).forEach(k => { foodTotal += (Number(CART[k].price) || 0) * (Number(CART[k].qty) || 0); });
       const hrs = SELECTED_TABLE && SELECTED_TABLE.pricePerHour > 0 ? Math.max(1, Number(document.getElementById("bk-hours").value) || 1) : 0;
-      const roomFee = SELECTED_TABLE && SELECTED_TABLE.pricePerHour > 0 ? SELECTED_TABLE.pricePerHour * hrs : 0;
-      const grandTotal = roomFee + foodTotal;
-
-      if (grandTotal > 0 && !SLIP_BASE64) {
-        Swal.fire("กรุณาแนบสลิปโอนเงิน", `มียอดรวมชำระ ${fmtInt(grandTotal)} กรุณาสแกน QR และแนบรูปสลิปก่อนกดยืนยันครับ`, "warning");
-        return;
-      }
 
       const btn = document.getElementById("bk-submit-btn");
       btn.disabled = true;
       btn.textContent = SLIP_BASE64 ? "กำลังอัปโหลดสลิป & บันทึก..." : "กำลังบันทึก...";
 
       try {
-        localStorage.setItem("takiangmai_guest_phone", phone);
+        if (phone) localStorage.setItem("takiangmai_guest_phone", phone);
+
+        if (editId) {
+          // โหมดแก้ไขข้อมูลและ/หรือแนบสลิปทีหลัง
+          const res = await callBookingApi({
+            action: "updateCustomerBooking",
+            bookingId: editId,
+            date: FLOOR_DATE,
+            lineUserId: PROFILE ? PROFILE.userId : "",
+            phone: phone || getCustomerPhone(),
+            time: document.getElementById("bk-time").value,
+            hours: hrs,
+            guests: document.getElementById("bk-guests").value,
+            combineTables: document.getElementById("bk-combine").checked,
+            note: document.getElementById("bk-note").value.trim(),
+            updateFood: true,
+            cart: cartArr,
+            preOrderText: document.getElementById("bk-food-text").value.trim(),
+            slipBase64: SLIP_BASE64
+          });
+
+          FLOOR_DATA = res.floor;
+          MY_FLOOR_BOOKINGS = res.myBookings || [];
+          closeBookingModal();
+          drawFloorZones(ACTIVE_BOOKING_PREFIX);
+          drawMyFloorBookings(ACTIVE_BOOKING_PREFIX);
+
+          const bk = res.booking || {};
+          Swal.fire({
+            icon: "success",
+            title: "อัปเดตข้อมูลสำเร็จ!",
+            html: esc(bk.message || "บันทึกการแก้ไขเรียบร้อยแล้ว") +
+                  (bk.grandTotal > 0 ? `<br>ยอดรวมล่าสุด: <b>${fmtInt(bk.grandTotal)}</b>` : "")
+          });
+          return;
+        }
+
+        // โหมดจองใหม่ (ไม่บังคับแนบสลิปทันที)
         const res = await callBookingApi({
           action: "createBooking",
           lineUserId: PROFILE ? PROFILE.userId : "",
@@ -1099,15 +1278,16 @@
           icon: "success",
           title: "ส่งคำขอจองโต๊ะแล้ว!",
           html: `รหัสจอง: <b style="color:#d97706">${esc(bk.bookingId)}</b><br>โต๊ะ: <b>${esc(bk.tableName)}</b> (${esc(bk.date)} เวลา ${esc(bk.time)} น.)` +
-                (bk.grandTotal > 0 ? `<br>ยอดรวมชำระ: <b>${fmtInt(bk.grandTotal)}</b>` : "") +
-                (bk.slipUrl ? `<br><span style="color:#059669;font-weight:600">✓ แนบสลิปโอนเงินเรียบร้อยแล้ว</span>` : "") +
-                `<br><small>ทางร้านได้รับข้อมูลแล้ว กรุณารอการยืนยันสถานะในหน้านี้ครับ</small>`
+                (bk.grandTotal > 0 ? `<br>ยอดรวมตามรายการ: <b>${fmtInt(bk.grandTotal)}</b>` : "") +
+                (bk.slipUrl
+                  ? `<br><span style="color:#059669;font-weight:600">✓ แนบสลิปโอนเงินเรียบร้อยแล้ว</span>`
+                  : `<br><small>สามารถกดปุ่ม "แก้ไข / แนบสลิป" ในประวัติการจองด้านล่างเพื่อส่งสลิปทีหลังได้ครับ</small>`)
         });
       } catch (err) {
-        Swal.fire("จองโต๊ะไม่สำเร็จ", err.message, "error");
+        Swal.fire(editId ? "แก้ไขไม่สำเร็จ" : "จองโต๊ะไม่สำเร็จ", err.message, "error");
       } finally {
         btn.disabled = false;
-        btn.textContent = "ยืนยันส่งคำขอจอง";
+        btn.textContent = editId ? "บันทึกการแก้ไข / ส่งสลิป" : "ยืนยันส่งคำขอจอง";
       }
     }
 
